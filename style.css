@@ -29,3 +29,4 @@ svg text{fill:#8fa3b8;font-size:12px}
 input[type=search]{background:#122235;border:1px solid #2b4058;color:#fff;border-radius:8px;padding:8px 12px;min-width:260px;cursor:text}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px}.cards h3{margin:0 0 4px;color:#63d0c2;font-size:15px}.cards p{margin:4px 0}
 a{color:#63d0c2}
+.filters{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}.filters label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:#b9c8d8}.filters span{display:flex;gap:6px}.filters input,select{width:100%;min-width:0;background:#0f1b2a;border:1px solid #2b4058;color:#fff;border-radius:6px;padding:5px 8px}.filters input{cursor:text}tr.go{cursor:pointer}tr.go:hover{background:#1b3048}a.chip{text-decoration:none}

@@ -46,7 +46,9 @@ function render(){
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
   tip.hidden=true;
   if(tab==='glossary')return glossary();
-  if(!CFG[tab]){main.innerHTML='<div class="panel"><b>Coming next.</b><p class="mut">This tab is in the next build phase.</p></div>';return}
+  if(tab==='screener')return screener();
+  if(tab==='research')return research();
+  if(tab==='portfolio')return portfolio();
   const st=state();
   main.innerHTML=`<div class="row"><div class="seg">${[['heat','Heat map'],['graph','Graph'],['detail','Detailed view']].map(([k,n])=>`<button data-view="${k}" class="${st.view===k?'on':''}">${n}</button>`).join('')}</div>
   ${st.view!=='detail'?`<div class="seg">${(st.view==='heat'?['After hours',...TF]:TF).map(t=>`<button data-tf="${t}" class="${st.tf===t?'on':''}">${t}</button>`).join('')}</div>`:''}</div>
@@ -157,7 +159,7 @@ document.addEventListener('click',e=>{
   st.open=document.getElementById('pk')?.open;store.set('sel-'+tab,st.sel);render();
 });
 document.addEventListener('change',e=>{
-  if(e.target.type!=='checkbox')return;const st=state(),s=e.target.value;
+  if(e.target.type!=='checkbox'||!CFG?.[tab])return;const st=state(),s=e.target.value;
   st.sel=e.target.checked?[...new Set([...st.sel,s])]:st.sel.filter(x=>x!==s);
   st.open=true;store.set('sel-'+tab,st.sel);render();
 });
