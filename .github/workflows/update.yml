@@ -3,7 +3,9 @@ on:
   schedule:
     # UTC. Every 30 minutes from before the open through after-hours, winter and summer.
     - cron: "17,47 13-23 * * 1-5"
-    - cron: "17 0,1 * * 2-6"
+    - cron: "17 0 * * 2-6"
+    # evening stock run for the screener
+    - cron: "37 1 * * 2-6"
   workflow_dispatch:
   push:
     branches: [main]
@@ -17,6 +19,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 170
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -25,9 +28,23 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: mkdir -p site && cp index.html app.js style.css config.json manual.json glossary.json site/
-      - run: pip install --upgrade yfinance
+      - run: mkdir -p site && cp index.html app.js stocks.js style.css config.json manual.json glossary.json site/
+      - run: pip install --upgrade yfinance lxml
       - run: python fetch.py
+      - uses: actions/cache/restore@v4
+        with:
+          path: site/stocks
+          key: stocks-${{ github.run_id }}
+          restore-keys: stocks-
+      - id: stocks
+        if: github.event_name == 'workflow_dispatch' || github.event.schedule == '37 1 * * 2-6' || hashFiles('site/stocks/index.json') == ''
+        continue-on-error: true
+        run: python fetch_stocks.py
+      - if: steps.stocks.outcome == 'success' || steps.stocks.outcome == 'failure'
+        uses: actions/cache/save@v4
+        with:
+          path: site/stocks
+          key: stocks-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
