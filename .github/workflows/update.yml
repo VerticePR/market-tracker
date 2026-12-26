@@ -1,10 +1,9 @@
 name: Update market data
 on:
   schedule:
-    - cron: "47 14 * * 1-5"
-    - cron: "47 17 * * 1-5"
-    - cron: "17 21 * * 1-5"
-    - cron: "7 23 * * 1-5"
+    # UTC. Every 30 minutes from before the open through after-hours, winter and summer.
+    - cron: "17,47 13-23 * * 1-5"
+    - cron: "17 0,1 * * 2-6"
   workflow_dispatch:
   push:
     branches: [main]
