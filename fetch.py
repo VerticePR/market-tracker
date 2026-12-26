@@ -1,5 +1,6 @@
 """Downloads prices and fund data and writes site/data/*.json.  Run by GitHub Actions."""
 import json, math, os, datetime as dt
+from zoneinfo import ZoneInfo
 import yfinance as yf
 
 cfg = json.load(open('site/config.json'))
@@ -54,8 +55,13 @@ def fetch(sym):
     lastday = daily.index[-1].strftime('%Y-%m-%d')
     for k in ('w', 'm'):
         if hist[k]: hist[k][-1][0] = lastday
+    # keep an after-hours price only if it is newer than, and on the same day as, the last close
+    post, pt, rt = num(info.get('postMarketPrice')), num(info.get('postMarketTime')), num(info.get('regularMarketTime'))
+    if not (post and pt and rt and pt > rt and
+            dt.datetime.fromtimestamp(pt, ZoneInfo('America/New_York')).strftime('%Y-%m-%d') == lastday):
+        post = None
     q = {'price': last, 'chg': last / prev - 1, 'date': lastday,
-         'post': num(info.get('postMarketPrice')),
+         'post': post,
          'pe': num(info.get('trailingPE')), 'fpe': num(info.get('forwardPE')),
          'peg': num(info.get('trailingPegRatio')), 'er': er,
          'r5': total_return(daily, 5)}
