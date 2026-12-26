@@ -105,6 +105,7 @@ async function graph(){
 }
 
 function val(s,k){ // live value first, hand-entered value as fallback
+  if(s[0]==='^'&&k==='r5')return{v:null}; // VIX and yields are levels, not investments
   const q=Q[s]||{};if(q[k]!=null)return{v:k==='er'?q[k]/100:q[k]};
   const m=MAN[s]?.[k];return m!=null?{v:k==='er'?m/100:m,man:MAN[s].asof}:{v:null};
 }
