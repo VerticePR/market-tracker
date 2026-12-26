@@ -152,13 +152,14 @@ function drawPF(){
     <h2>Watchlist</h2><div class="panel">${table(['Stock','Price','Action','Buy at','Sell at','Alert','CEO','CRO',''],PF.watch.map(w=>`<tr><td><b>${esc(w.ticker)}</b></td><td>${usd(w.now)}</td><td>${esc(w.act)}</td><td>${usd(w.buyAt)}</td><td>${usd(w.sellAt)}</td><td>${esc(w.alert)}</td><td>${esc(w.ceo)}</td><td>${esc(w.cro)}</td><td><button class="chip" data-edit="${esc(w.ticker)}">Edit</button> <button class="chip" data-unwatch="${esc(w.ticker)}">Remove</button></td></tr>`),'Nothing on the watchlist yet.')}</div>`;
     return;
   }
-  main.innerHTML=head+`<h2>Add a purchase</h2><div class="panel">${tradeForm('buy','Add purchase')}</div>
+  main.innerHTML=head+perfHTML()+`<h2>Add a purchase</h2><div class="panel">${tradeForm('buy','Add purchase')}</div>
   <h2>Current holdings · value ${usd(tot)} · unrealized ${gain(upl)}</h2><div class="panel">${table(['Stock','Shares','Average cost','Price','Value','Gain / loss $','Gain / loss %','% of portfolio',''],
     h.map(x=>`<tr><td><b>${esc(x.t)}</b></td><td>${+x.sh.toFixed(4)}</td><td>${usd(x.cost/x.sh)}</td><td>${usd(x.now)}</td><td>${usd(x.value)}</td><td>${gain(x.pl)}</td><td>${gpct(x.pl==null?null:x.pl/x.cost)}</td><td>${x.value==null||!tot?'—':(x.value/tot*100).toFixed(1)+'%'}</td><td><button class="chip" data-sellit="${esc(x.t)}">Sell</button></td></tr>`),'No holdings yet.')}</div>
   <h2>Record a sale</h2><div class="panel">${tradeForm('sell','Record sale')}<p class="mut">Profit or loss uses your oldest shares first.</p></div>
   <h2>Sold · realized ${gain(rpl)}</h2><div class="panel">${table(['Stock','Sell date','Sold shares','Sell price','Cost','Profit / loss $','Profit / loss %'],
     [...PF.sells].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<tr><td><b>${esc(x.ticker)}</b></td><td>${esc(x.date)}</td><td>${x.shares}</td><td>${usd(x.price)}</td><td>${usd(x.cost)}</td><td>${x.check==='OK'?gain(x.pl):`<span class="dn">${esc(x.check)}</span>`}</td><td>${gpct(x.plPct)}</td></tr>`),'No sales yet.')}</div>
   <p class="mut">Prices come from Google Finance and may be delayed. To correct or delete an entry, edit the row in your Google Sheet, then press Refresh.</p>`;
+  drawPerf();
 }
 async function save(body,form){
   const btn=form?.querySelector('button');if(btn)btn.disabled=true;
@@ -203,4 +204,118 @@ document.addEventListener('change',e=>{
     store.set('research',RS.sel);research()}
 });
 
-document.head.insertAdjacentHTML('beforeend','<style>.pf{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}.pf label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:#b9c8d8}.pf input,.pf select{background:#0f1b2a;border:1px solid #2b4058;color:#fff;border-radius:6px;padding:6px 8px;color-scheme:dark;cursor:text}.pf input[type=url]{min-width:min(420px,70vw)}.pf button:disabled{opacity:.5}</style>');
+document.head.insertAdjacentHTML('beforeend','<style>.pf{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}.pf label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:#b9c8d8}.pf input,.pf select{background:#0f1b2a;border:1px solid #2b4058;color:#fff;border-radius:6px;padding:6px 8px;color-scheme:dark;cursor:text}.pf input[type=url]{min-width:min(420px,70vw)}.pf button:disabled{opacity:.5}.stat{font-size:22px;font-weight:700;margin:4px 0}#pfsum{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}</style>');
+
+// ---------- Portfolio performance (tab 5) ----------
+const PP={tf:'YTD',mode:'actual',heat:'chg',cmp:store.get('pfcmp')||['VOO']};
+const PTF=[['1D','Daily'],['1W','Weekly'],['YTD','YTD'],['1Y','1 Year'],['5Y','5 Years'],['10Y','10 Years']];
+const HEAT=[['chg','Last day',.03],['perf_w','1 week',.06],['perf_ytd','YTD',.25],['perf_y','1 year',.35],['gain','Since bought',.35]];
+const dsym=t=>{const s=String(t).toUpperCase().replace(/^[A-Z]+:/,'');return STK.by.has(s)?s:s.replace('.','-')};
+const day10=t=>t.slice(0,10);
+function perfHTML(){
+  return`<h2>Overall performance</h2><div id="pfsum" class="grid"></div>
+  <h2>Holdings heat map</h2><div class="row"><div class="seg">${HEAT.map(([k,n])=>`<button data-pfheat="${k}" class="${PP.heat===k?'on':''}">${n}</button>`).join('')}</div></div><div id="pfheat" class="grid"></div>
+  <h2>Performance graph</h2><div class="row"><div class="seg">${PTF.map(([k,n])=>`<button data-pftf="${k}" class="${PP.tf===k?'on':''}">${n}</button>`).join('')}</div>
+  <div class="seg"><button data-pfmode="actual" class="${PP.mode==='actual'?'on':''}">My actual results</button><button data-pfmode="whatif" class="${PP.mode==='whatif'?'on':''}">Today's holdings, full period</button></div></div>
+  <div class="row"><input type="search" id="pfq" list="pfsyms" placeholder="Compare with a stock or ETF (max 4)"><datalist id="pfsyms"></datalist>${PP.cmp.map(s=>`<button class="chip on" data-pfrm="${esc(s)}" title="Remove">${esc(s)} ✕</button>`).join('')}</div>
+  <div class="panel" id="pfchart">Loading prices…</div>`;
+}
+async function drawPerf(){
+  await loadStocks();
+  if(tab!=='portfolio'||PFV!=='hold'||!$id('pfchart'))return;
+  summary();heatmap();
+  if(!STK){$id('pfchart').innerHTML=NOSTK;return}
+  $id('pfsyms').innerHTML=STK.rows.map(r=>`<option value="${r.s}">${esc(r.n||'')}</option>`).join('');
+  chart();
+}
+function summary(){
+  const h=holdings(),p=h.filter(x=>x.value!=null),val=p.reduce((a,x)=>a+x.value,0),cost=p.reduce((a,x)=>a+x.cost,0),
+    upl=val-cost,rpl=PF.sells.reduce((a,x)=>a+(x.pl||0),0),sold=PF.sells.reduce((a,x)=>a+(x.pl==null?0:x.cost),0);
+  let dNow=0,dPrev=0;if(STK)h.forEach(x=>{const r=STK.by.get(dsym(x.t));if(r?.price&&r.chg!=null){dNow+=x.sh*r.price;dPrev+=x.sh*r.price/(1+r.chg)}});
+  const box=(n,v,sub,tone)=>`<div class="panel"><small class="mut">${n}</small><div class="stat ${tone==null?'':cls(tone)}">${v}</div><small>${sub||'&nbsp;'}</small></div>`;
+  $id('pfsum').innerHTML=box('Current value',usd(p.length?val:null),'Cost '+usd(p.length?cost:null))
+    +box('Unrealized gain / loss',usd(p.length?upl:null),cost?pct(upl/cost):'',p.length?upl:null)
+    +box('Realized gain / loss',usd(rpl),sold?pct(rpl/sold)+' on shares sold':'No sales yet',rpl)
+    +box('Total gain / loss',usd(p.length||PF.sells.length?upl+rpl:null),cost+sold?pct((upl+rpl)/(cost+sold)):'',upl+rpl)
+    +box('Last trading day',usd(dPrev?dNow-dPrev:null),dPrev?pct(dNow/dPrev-1):'',dPrev?dNow-dPrev:null);
+}
+function heatmap(){
+  const el=$id('pfheat'),h=holdings(),tot=h.reduce((a,x)=>a+(x.value||0),0),[key,,max]=HEAT.find(x=>x[0]===PP.heat);
+  el.innerHTML=h.length?[...h].sort((a,b)=>(b.value||0)-(a.value||0)).map(x=>{const r=STK?.by.get(dsym(x.t)),v=key==='gain'?(x.pl==null?null:x.pl/x.cost):r?.[key]??null;
+    return`<button class="tile" data-go="${r?esc(r.s):''}" style="background:${color(v,max)}"><b>${esc(x.t)}</b><span class="p">${pct(v)}</span><small>${usd(x.value)}</small><small>${x.value!=null&&tot?(x.value/tot*100).toFixed(1)+'% of portfolio':''}</small></button>`}).join(''):'<p class="mut">No holdings yet.</p>';
+}
+// price points for one symbol and period; Daily starts from the previous close
+function pfSlice(h,tf){
+  const p=rslice(h,tf).map(x=>[x[0],x[1]]);
+  if(tf==='1D'&&p.length){const prev=h.d.filter(x=>x[0]<day10(p[0][0])).pop();if(prev)p.unshift([prev[0]+' 00:00',prev[1]])}
+  return p;
+}
+// Time-weighted return: money added or taken out does not count as gain or loss.
+function twr(times,px,trades){
+  const held=(s,d)=>trades.reduce((a,t)=>t.s===s&&t.d<=d?a+t.q:a,0);
+  const out=[];let acc=1,started=false;
+  for(let i=1;i<times.length;i++){
+    const d0=day10(times[i-1]),d1=day10(times[i]);let start=0,end=0;
+    for(const s in px){const a=px[s][i-1],b=px[s][i];if(a==null||b==null)continue;
+      const before=Math.max(0,held(s,d0)),after=Math.max(0,held(s,d1));start+=before*a;end+=after*b;
+      trades.forEach(t=>{if(t.s===s&&t.d>d0&&t.d<=d1){if(t.q>0)start+=t.q*t.price;else end+=-t.q*t.price}})}
+    if(start>0){if(!started){out[i-1]=0;started=true}acc*=end/start}
+    if(started)out[i]=acc-1;
+  }
+  return out;
+}
+async function chart(){
+  const tf=PP.tf,mode=PP.mode,cmp=[...PP.cmp],data=PF;
+  const trades=[...data.buys.map(b=>({s:dsym(b.ticker),d:b.date,q:+b.shares,price:+b.price})),...data.sells.filter(x=>x.check==='OK').map(x=>({s:dsym(x.ticker),d:x.date,q:-x.shares,price:+x.price}))];
+  const now=holdings().map(h=>({s:dsym(h.t),d:'0000-00-00',q:h.sh,price:0}));
+  const use=mode==='actual'?trades:now,mine=[...new Set(use.map(t=>t.s))];
+  const need=[...new Set([...mine,...cmp])],got=new Map(await Promise.all(need.map(async s=>[s,STK.by.has(s)?pfSlice(await shist(s),tf):[]])));
+  const el=$id('pfchart');if(!el||tab!=='portfolio'||tf!==PP.tf||mode!==PP.mode||cmp.join()!==PP.cmp.join()||data!==PF)return;
+  const missing=need.filter(s=>!got.get(s)?.length);
+  const times=[...new Set(need.flatMap(s=>got.get(s).map(x=>x[0])))].sort();
+  if(times.length<2){el.innerHTML=`<p class="mut">No price history to show yet.${missing.length?' Not in the site data: '+esc(missing.join(', '))+'.':''}</p>`;return}
+  // line every symbol up on the same dates, carrying the last price forward
+  const align=s=>{const m=new Map(got.get(s));let last=null;return times.map(t=>(last=m.get(t)??last))};
+  const px=Object.fromEntries(mine.filter(s=>got.get(s).length).map(s=>[s,align(s)]));
+  const port=twr(times,px,use);
+  let from=port.findIndex(v=>v!=null);const has=from>=0;if(!has)from=0;
+  const T2=times.slice(from),n=T2.length-1||1;
+  const lines=has?[{name:'My portfolio',c:'#2fb5a4',w:3,v:port.slice(from)}]:[];
+  cmp.forEach((s,k)=>{if(!got.get(s).length)return;const a=align(s).slice(from),b=a.find(v=>v!=null);lines.push({name:s,c:['#338ced','#e76624','#d28e05','#e24d8b'][k],w:1.8,v:a.map(v=>v==null?null:v/b-1)})});
+  if(!lines.length){el.innerHTML='<p class="mut">Add a purchase, or a stock or ETF to compare.</p>';return}
+  const all=lines.flatMap(l=>l.v.filter(v=>v!=null));let lo=Math.min(0,...all),hi=Math.max(0,...all);if(hi-lo<.001){hi+=.01;lo-=.01}
+  const pad=(hi-lo)*.05;hi+=pad;lo-=pad;
+  const W=Math.max(320,el.clientWidth-26),H=400,L=58,R=14,T=10,B=28;
+  const X=i=>L+(W-L-R)*i/n,Y=y=>T+(H-T-B)*(hi-y)/(hi-lo);
+  const r=(hi-lo)/5,mg=10**Math.floor(Math.log10(r)),step=[1,2,5,10].map(x=>x*mg).find(x=>x>=r);
+  let g='';for(let y=Math.ceil(lo/step)*step;y<=hi;y+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(y)}" y2="${Y(y)}" stroke="${Math.abs(y)<1e-9?'#5b7088':'#22344a'}"/><text x="${L-6}" y="${Y(y)+4}" text-anchor="end">${(y*100).toFixed(step<.01?1:0)}%</text>`;
+  const lab=t=>tf==='1D'?(t.endsWith('00:00')?'prev':t.slice(11)):tf==='5Y'||tf==='10Y'?t.slice(0,7):t.slice(5,10);
+  for(let k=0,N=W<600?3:6;k<N;k++){const i=Math.round(n*k/(N-1));g+=`<text x="${X(i)}" y="${H-8}" text-anchor="${k===0?'start':k===N-1?'end':'middle'}">${lab(T2[i])}</text>`}
+  g+=lines.map(l=>`<polyline fill="none" stroke="${l.c}" stroke-width="${l.w}" points="${l.v.map((v,i)=>v==null?null:X(i).toFixed(1)+','+Y(v).toFixed(1)).filter(Boolean).join(' ')}"/>`).join('');
+  const first=trades.map(t=>t.d).sort()[0],period=PTF.find(x=>x[0]===tf)[1].toLowerCase();
+  const short=mode==='actual'&&has&&tf!=='1D'&&tf!=='1W'&&from>0;
+  el.innerHTML=`<svg width="${W}" height="${H}">${g}<line id="pfcross" y1="${T}" y2="${H-B}" stroke="#8fa3b8" visibility="hidden"/></svg>
+  <div class="legend">${lines.map(l=>`<span><i style="border-color:${l.c}"></i>${esc(l.name)} <b class="${cls(l.v.at(-1))}">${pct(l.v.at(-1))}</b></span>`).join('')}</div>
+  ${short?`<p class="mut">Your first purchase was ${esc(first)}, so every line starts there, not at the start of the ${period} period.</p>`:''}
+  ${mode==='whatif'?'<p class="mut"><b>What-if view:</b> it assumes you held today\'s shares for the whole period. It is not what you actually earned. Younger stocks join when their price history starts.</p>':''}
+  ${missing.length?`<p class="dn">Left out, not in the site data: ${esc(missing.join(', '))}. Add to extra_tickers.txt.</p>`:''}
+  <p class="mut">Percent change, without dividends. Money you add or take out is not counted as gain or loss. Prices are from the last evening run (${new Date(STK.updated).toLocaleDateString()}). After a stock split, update shares and price in your sheet.</p>`;
+  const svg=el.querySelector('svg'),cross=$id('pfcross');
+  svg.onmousemove=e=>{const i=Math.max(0,Math.min(n,Math.round((e.offsetX-L)/(W-L-R)*n)));cross.setAttribute('x1',X(i));cross.setAttribute('x2',X(i));cross.setAttribute('visibility','visible');
+    tip.innerHTML=`<b>${T2[i].endsWith('00:00')?day10(T2[i])+' close':T2[i]}</b><br>`+lines.map(l=>`<span style="color:${l.c}">■</span> ${esc(l.name)} ${pct(l.v[i])}`).join('<br>');tip.hidden=false;tip.style.left=Math.min(e.clientX+14,innerWidth-170)+'px';tip.style.top=Math.min(e.clientY+14,innerHeight-tip.offsetHeight-8)+'px'};
+  svg.onmouseleave=()=>{tip.hidden=true;cross.setAttribute('visibility','hidden')};
+}
+const pfRedraw=()=>{const y=scrollY;drawPF();scrollTo(0,y)};
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-pftf],[data-pfmode],[data-pfheat],[data-pfrm]');if(!el)return;const d=el.dataset;
+  if(d.pftf)PP.tf=d.pftf;else if(d.pfmode)PP.mode=d.pfmode;else if(d.pfheat)PP.heat=d.pfheat;
+  else{PP.cmp=PP.cmp.filter(s=>s!==d.pfrm);store.set('pfcmp',PP.cmp)}
+  pfRedraw();
+});
+document.addEventListener('change',e=>{
+  if(e.target.id!=='pfq'||!STK)return;const q=e.target.value.trim().toUpperCase();if(!q)return;
+  const hit=STK.by.get(q)||STK.rows.find(r=>(r.n||'').toUpperCase().startsWith(q));
+  if(!hit){e.target.value='';e.target.placeholder=q+' is not in the site data';return}
+  if(!PP.cmp.includes(hit.s)&&PP.cmp.length<4){PP.cmp.push(hit.s);store.set('pfcmp',PP.cmp)}
+  pfRedraw();
+});
