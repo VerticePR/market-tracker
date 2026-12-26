@@ -49,7 +49,7 @@ function render(){
   if(!CFG[tab]){main.innerHTML='<div class="panel"><b>Coming next.</b><p class="mut">This tab is in the next build phase.</p></div>';return}
   const st=state();
   main.innerHTML=`<div class="row"><div class="seg">${[['heat','Heat map'],['graph','Graph'],['detail','Detailed view']].map(([k,n])=>`<button data-view="${k}" class="${st.view===k?'on':''}">${n}</button>`).join('')}</div>
-  ${st.view!=='detail'?`<div class="seg">${TF.map(t=>`<button data-tf="${t}" class="${st.tf===t?'on':''}">${t}</button>`).join('')}</div>`:''}</div>
+  ${st.view!=='detail'?`<div class="seg">${(st.view==='heat'?['After hours',...TF]:TF).map(t=>`<button data-tf="${t}" class="${st.tf===t?'on':''}">${t}</button>`).join('')}</div>`:''}</div>
   ${st.view!=='heat'?picker():''}<div id="view"></div>`;
   ({heat,graph,detail})[st.view]();
 }
@@ -64,12 +64,14 @@ function color(v,max){ // red/green deepening with size of move
   return`rgb(${a.map((x,i)=>Math.round(x+(b[i]-x)*(.25+.75*k)))})`;
 }
 async function heat(){
-  const st=state(),tf=st.tf,max={'1D':.02,'1W':.04,'1M':.08,'YTD':.2,'1Y':.3,'5Y':1,'10Y':2.5,'All':5}[tf];
+  const st=state(),tf=st.tf,max={'After hours':.02,'1D':.02,'1W':.04,'1M':.08,'YTD':.2,'1Y':.3,'5Y':1,'10Y':2.5,'All':5}[tf];
   const vals={},young={};
   if(tf==='1D')items().forEach(i=>vals[i.s]=Q[i.s]?.chg);
+  else if(tf==='After hours')items().forEach(i=>{const q=Q[i.s];vals[i.s]=q?.post?q.post/q.price-1:null});
   else await Promise.all(items().map(async i=>{const p=slice(await hist(i.s),tf);young[i.s]=p.short;vals[i.s]=p.length>1?p[p.length-1][1]/p[0][1]-1:null}));
   const v=document.getElementById('view');if(!v||state().tf!==tf||state().view!=='heat')return;
-  v.innerHTML=CFG[tab].map(g=>`<h2>${esc(g.group)}</h2><div class="grid">${g.items.map(i=>`<button class="tile" data-open="${i.s}" style="background:${color(vals[i.s],max)}"><b>${i.s.replace('^','')}</b><small>${esc(i.n)}</small><span class="p">${pct(vals[i.s])}${young[i.s]?'*':''}</span><small>${price(i.s)}</small></button>`).join('')}</div>`).join('')
+  v.innerHTML=CFG[tab].map(g=>`<h2>${esc(g.group)}</h2><div class="grid">${g.items.map(i=>`<button class="tile" data-open="${i.s}" style="background:${color(vals[i.s],max)}"><b>${i.s.replace('^','')}</b><small>${esc(i.n)}</small><span class="p">${pct(vals[i.s])}${young[i.s]?'*':''}</span><small>${tf==='After hours'&&Q[i.s]?.post?'$'+Q[i.s].post.toFixed(2):price(i.s)}</small></button>`).join('')}</div>`).join('')
+  +(tf==='After hours'?'<p class="mut">Change from the regular-session close. A dash means no after-hours price at the last update.</p>':'')
   +'<p class="mut">Green = up, red = down; deeper color = bigger move. Click a tile to graph it. * = fund is younger than the period, shown since it started.</p>';
 }
 function price(s){const q=Q[s];if(!q)return'no data';return(s[0]==='^'?'':'$')+q.price.toFixed(2)+(s==='^TNX'?'%':'')}
@@ -145,11 +147,11 @@ document.addEventListener('click',e=>{
   const b=e.target.closest('button,th');if(!b)return;const d=b.dataset;
   if(d.t){tab=d.t;return render()}
   if(!CFG?.[tab])return;const st=state();
-  if(d.view)st.view=d.view;
+  if(d.view){st.view=d.view;if(st.view!=='heat'&&st.tf==='After hours')st.tf='1D'}
   else if(d.tf)st.tf=d.tf;
   else if(d.metric)st.metric=d.metric;
   else if(d.sort)st.sort=[d.sort,st.sort?.[0]===d.sort?-st.sort[1]:-1];
-  else if(d.open){st.sel=[d.open];st.view='graph'}
+  else if(d.open){st.sel=[d.open];st.view='graph';if(st.tf==='After hours')st.tf='1D'}
   else if(d.pick){const g=CFG[tab];st.sel=d.pick==='all'?items().map(i=>i.s):d.pick==='none'?[]:d.pick==='Market'?g[0].items.map(i=>i.s):['VOO',...g[1].items.map(i=>i.s)]}
   else return;
   st.open=document.getElementById('pk')?.open;store.set('sel-'+tab,st.sel);render();
