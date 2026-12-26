@@ -1,7 +1,6 @@
 name: Update market data
 on:
   schedule:
-    # Times are UTC. In winter (EST): 9:47, 12:47, 4:17, 6:07 pm ET. One hour later in summer.
     - cron: "47 14 * * 1-5"
     - cron: "47 17 * * 1-5"
     - cron: "17 21 * * 1-5"
@@ -27,6 +26,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - run: mkdir -p site && cp index.html app.js style.css config.json manual.json glossary.json site/
       - run: pip install --upgrade yfinance
       - run: python fetch.py
       - uses: actions/upload-pages-artifact@v3
