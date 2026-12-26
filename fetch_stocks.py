@@ -1,11 +1,14 @@
-"""Nightly: S&P 1500 (plus extras and the tracker ETFs) -> site/stocks/.  Resumable."""
-import io, json, math, os, time, datetime as dt
+"""Nightly: S&P 1500, every US-listed company over MIN_CAP, extras and tracker ETFs -> site/stocks/.  Resumable."""
+import io, json, math, os, re, time, datetime as dt
 import numpy as np, pandas as pd, requests, yfinance as yf
 
 OUT = 'site/stocks'
 os.makedirs(OUT + '/h', exist_ok=True)
 NY = 'America/New_York'
 BUDGET = 100 * 60          # seconds allowed for fundamentals in one run
+MIN_CAP = 2_000_000_000    # add every US-listed stock (ADRs too) worth at least this
+SPEC_CAP, SPEC_VOL = 100_000_000, 1_000_000   # ...and smaller ones trading this many shares a day
+EXCHANGES = {'NMS': 'Nasdaq', 'NGM': 'Nasdaq', 'NCM': 'Nasdaq', 'NYQ': 'NYSE', 'ASE': 'NYSE American'}
 
 def load(p, default):
     try: return json.load(open(p))
@@ -17,6 +20,26 @@ def num(x, k=4):
         return round(x, k) if math.isfinite(x) else None
     except (TypeError, ValueError):
         return None
+
+def listed(min_cap, min_volume=0):
+    """Common stocks and ADRs on Nasdaq and NYSE over these limits, from Yahoo's screener."""
+    Q = yf.EquityQuery
+    rules = [Q('eq', ['region', 'us']), Q('gte', ['intradaymarketcap', min_cap]), Q('is-in', ['exchange', *EXCHANGES])]
+    if min_volume: rules.append(Q('gte', ['avgdailyvol3m', min_volume]))
+    query = Q('and', rules)
+    out, offset = {}, 0
+    while offset < 10000:
+        res = yf.screen(query, offset=offset, size=250, sortField='intradaymarketcap', sortAsc=False)
+        quotes = res.get('quotes') or []
+        for x in quotes:
+            s, name = x.get('symbol'), x.get('longName') or x.get('shortName') or ''
+            # leave out preferred shares and company bonds, which carry the parent's size
+            if not s or x.get('quoteType') != 'EQUITY' or re.search(r'-P[A-Z]?$', s) \
+                    or re.search(r'\b(Notes|Debentures?|Preferred)\b', name): continue
+            out[s] = {'n': name or s, 'ex': EXCHANGES.get(x.get('exchange')), 'cap': num(x.get('marketCap'), 0)}
+        offset += len(quotes)
+        if not quotes or offset >= res.get('total', 0): break
+    return out
 
 def universe():
     old = load(OUT + '/universe.json', {})
@@ -33,6 +56,19 @@ def universe():
             print('list failed', index, e)
             uni.update({s: v for s, v in old.items() if v.get('idx') == index})
     if len(uni) < 100: raise SystemExit('could not read the S&P lists')
+    try:
+        big = listed(MIN_CAP)
+        if len(big) < 500: raise ValueError(f'only {len(big)} results')
+        busy = listed(SPEC_CAP, SPEC_VOL)
+        print('US-listed over the size limit:', len(big), 'smaller but heavily traded:', len(set(busy) - set(big)))
+        # keep smaller names added on earlier nights, so a quiet week does not drop them
+        big = {**{s: v for s, v in old.items() if v.get('ex')}, **busy, **big}
+    except Exception as e:
+        print('market screen failed, keeping the last list', e)
+        big = {s: v for s, v in old.items() if v.get('ex')}
+    for s, v in big.items():
+        e = uni.setdefault(s, {'n': v['n'], 'idx': 'US-listed'})
+        e['ex'], e['cap'] = v.get('ex'), v.get('cap')
     for tab in load('site/config.json', {}).values():
         for g in tab:
             for i in g['items']:
@@ -191,7 +227,7 @@ def main():
     fund = load(OUT + '/fund.json', {})
     start, fails = time.time(), 0
     fresh = (dt.date.today() - dt.timedelta(days=5)).isoformat()
-    stale = [s for s in sorted(tech, key=lambda s: fund.get(s, {}).get('asof', '')) if fund.get(s, {}).get('asof', '') < fresh]
+    stale = [s for s in sorted(tech, key=lambda s: (fund.get(s, {}).get('tries', 0), fund.get(s, {}).get('asof', ''))) if fund.get(s, {}).get('asof', '') < fresh]
     for n, s in enumerate(stale):
         if time.time() - start > BUDGET: break
         try:
@@ -199,6 +235,7 @@ def main():
             fails = 0
         except Exception as e:
             fails += 1; print('fundamentals failed', s, e)
+            fund.setdefault(s, {})['tries'] = fund.get(s, {}).get('tries', 0) + 1
             if fails >= 25: print('stopping: Yahoo is limiting requests; the next run continues'); break
             time.sleep(min(60, 2 * fails))
         time.sleep(0.4)
@@ -207,11 +244,13 @@ def main():
     rows = []
     for s, t in tech.items():
         f = dict(fund.get(s, {}))
-        f.pop('asof', None)
-        rows.append({'s': s, 'idx': uni[s]['idx'], **{'n': uni[s]['n']}, **t, **{k: v for k, v in f.items() if v is not None}})
+        f.pop('asof', None); f.pop('tries', None)
+        u = uni[s]
+        extra = {k: v for k, v in (('exch', u.get('ex')), ('mcap', u.get('cap'))) if v is not None}
+        rows.append({'s': s, 'idx': u['idx'], 'n': u['n'], **extra, **t, **{k: v for k, v in f.items() if v is not None}})
     json.dump({'updated': dt.datetime.now(dt.timezone.utc).isoformat(), 'count': len(rows),
-               'fundamentals': sum(1 for s in tech if s in fund), 'rows': rows},
+               'fundamentals': sum(1 for s in tech if fund.get(s, {}).get('asof')), 'rows': rows},
               open(OUT + '/index.json', 'w'), separators=(',', ':'))
-    print('done', len(rows), 'with fundamentals', sum(1 for s in tech if s in fund))
+    print('done', len(rows), 'with fundamentals', sum(1 for s in tech if fund.get(s, {}).get('asof')))
 
 main()
