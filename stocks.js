@@ -1,5 +1,5 @@
 'use strict';
-// Screener (tab 3), Research (tab 4), Portfolio link (tab 5)
+// Screener (tab 3), Research (tab 4), Vertice Portfolio (tab 5)
 let STK=null,STKP=null;
 const $id=x=>document.getElementById(x);
 function loadStocks(){return STKP||(STKP=fetch('stocks/index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null).then(d=>{if(d){STK=d;STK.by=new Map(d.rows.map(r=>[r.s,r]))}else STKP=null;return d}))}
@@ -111,16 +111,70 @@ function info(){
   $id('rinfo').innerHTML=rs.length?Object.entries(FIELDS).map(([g,fs])=>`<h2>${g}</h2><div class="panel"><table><tr><th></th>${rs.map(r=>`<th>${r.s}</th>`).join('')}</tr>${fs.map(([k,n])=>`<tr><td>${n.replace(' (M shares)','').replace(' ($B)','')}</td>${rs.map(r=>`<td>${sf(r,k)}</td>`).join('')}</tr>`).join('')}</table></div>`).join('')+`<p class="mut">${NA}</p>`:'';
 }
 
-function portfolio(){
-  const url=store.get('sheet');
-  main.innerHTML=`<div class="panel"><h3>Portfolio and watchlist</h3>
-  <p>These live in your private Google Sheet, so holdings never appear on this public site.</p>
-  ${url?`<p><a class="chip on" target="_blank" rel="noopener" href="${esc(url)}">Open my private sheet ↗</a> <button class="chip" data-forget="1">Change link</button></p>`
-  :`<p><input type="search" id="su" placeholder="Paste your Google Sheet link" style="min-width:min(520px,100%)"> <button class="chip on" data-save="1">Save</button></p><p class="mut">The link is saved only in this browser. Each person and device pastes it once.</p>`}</div>`;
+let PF=null,PFV='hold';
+const ACT=['','Buy at $','Buy','Hold','Sell','Sell at $'],RATE=['','Buy-Full Position','Buy-Moderate','Buy-Starter','Hold-Watchlist','Sell-Starter','Sell-Moderate','Sell-Full Position'];
+const usd=v=>v==null?'—':(v<0?'-$':'$')+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const gain=v=>`<span class="${cls(v)}">${usd(v)}</span>`,gpct=v=>`<span class="${cls(v)}">${pct(v)}</span>`;
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+async function call(body){
+  const c=store.get('conn');
+  // text/plain keeps this a simple request, which Apps Script accepts
+  const r=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,key:c.key})});
+  const d=await r.json();if(d.error)throw new Error(d.error);return d;
 }
+function portfolio(){
+  if(!store.get('conn'))return connect();
+  if(PF)return drawPF();
+  main.innerHTML='<p class="mut">Opening your private sheet…</p>';
+  call({action:'get'}).then(d=>{PF=d;if(tab==='portfolio')drawPF()}).catch(e=>{if(tab==='portfolio')connect(e.message)});
+}
+function connect(msg){
+  main.innerHTML=`<div class="panel"><h3>Connect your private sheet</h3><p>Your holdings stay in your Google Sheet. This browser remembers the two entries below.</p>
+  ${msg?`<p class="dn">Could not connect: ${esc(msg)}</p>`:''}
+  <form class="pf" data-form="connect"><label>Script web app link<input name="url" type="url" required placeholder="https://script.google.com/macros/s/…/exec" value="${esc(store.get('conn')?.url||'')}"></label>
+  <label>Passcode<input name="key" type="password" required></label><button class="chip on">Connect</button></form></div>`;
+}
+function holdings(){
+  const m=new Map();
+  PF.buys.filter(b=>b.left>1e-9).forEach(b=>{const h=m.get(b.ticker)||{t:b.ticker,sh:0,cost:0,now:b.now};h.sh+=b.left;h.cost+=b.left*b.price;m.set(b.ticker,h)});
+  return[...m.values()].map(h=>({...h,value:h.now==null?null:h.sh*h.now,pl:h.now==null?null:h.sh*h.now-h.cost}));
+}
+const field=(n,l,type,extra='')=>`<label>${l}<input name="${n}" type="${type}" ${extra}></label>`;
+const tradeForm=(kind,label)=>`<form class="pf" data-form="${kind}">${field('ticker','Ticker','text','required')}${field('date',kind==='buy'?'Buy date':'Sell date','date',`required value="${today()}"`)}${field('shares',kind==='buy'?'Shares bought':'Number of sold shares','number','step="any" min="0" required')}${field('price',kind==='buy'?'Price paid':'Sell price','number','step="any" min="0" required')}<button class="chip on">${label}</button></form>`;
+const table=(heads,rows,empty)=>rows.length?`<table><tr>${heads.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.join('')}</table>`:`<p class="mut">${empty}</p>`;
+function drawPF(){
+  const h=holdings(),tot=h.reduce((a,x)=>a+(x.value||0),0),upl=h.reduce((a,x)=>a+(x.pl||0),0),rpl=PF.sells.reduce((a,x)=>a+(x.pl||0),0);
+  const head=`<div class="row"><div class="seg"><button data-pfv="hold" class="${PFV==='hold'?'on':''}">Portfolio</button><button data-pfv="watch" class="${PFV==='watch'?'on':''}">Watchlist</button></div>
+  <button class="chip" data-refresh="1">Refresh</button><button class="chip" data-forget="1">Disconnect</button><span id="pfmsg" class="dn"></span></div>`;
+  if(PFV==='watch'){
+    const opt=(n,l,list)=>`<label>${l}<select name="${n}">${list.map(o=>`<option>${o}</option>`).join('')}</select></label>`;
+    main.innerHTML=head+`<h2>Add or update a stock</h2><div class="panel"><form class="pf" data-form="watch">${field('ticker','Ticker','text','required')}${opt('act','Action',ACT)}${field('buyAt','Buy at $','number','step="any" min="0"')}${field('sellAt','Sell at $','number','step="any" min="0"')}${opt('ceo','CEO',RATE)}${opt('cro','CRO',RATE)}<button class="chip on">Save</button></form></div>
+    <h2>Watchlist</h2><div class="panel">${table(['Stock','Price','Action','Buy at','Sell at','Alert','CEO','CRO',''],PF.watch.map(w=>`<tr><td><b>${esc(w.ticker)}</b></td><td>${usd(w.now)}</td><td>${esc(w.act)}</td><td>${usd(w.buyAt)}</td><td>${usd(w.sellAt)}</td><td>${esc(w.alert)}</td><td>${esc(w.ceo)}</td><td>${esc(w.cro)}</td><td><button class="chip" data-edit="${esc(w.ticker)}">Edit</button> <button class="chip" data-unwatch="${esc(w.ticker)}">Remove</button></td></tr>`),'Nothing on the watchlist yet.')}</div>`;
+    return;
+  }
+  main.innerHTML=head+`<h2>Add a purchase</h2><div class="panel">${tradeForm('buy','Add purchase')}</div>
+  <h2>Current holdings · value ${usd(tot)} · unrealized ${gain(upl)}</h2><div class="panel">${table(['Stock','Shares','Average cost','Price','Value','Gain / loss $','Gain / loss %','% of portfolio',''],
+    h.map(x=>`<tr><td><b>${esc(x.t)}</b></td><td>${+x.sh.toFixed(4)}</td><td>${usd(x.cost/x.sh)}</td><td>${usd(x.now)}</td><td>${usd(x.value)}</td><td>${gain(x.pl)}</td><td>${gpct(x.pl==null?null:x.pl/x.cost)}</td><td>${x.value==null||!tot?'—':(x.value/tot*100).toFixed(1)+'%'}</td><td><button class="chip" data-sellit="${esc(x.t)}">Sell</button></td></tr>`),'No holdings yet.')}</div>
+  <h2>Record a sale</h2><div class="panel">${tradeForm('sell','Record sale')}<p class="mut">Profit or loss uses your oldest shares first.</p></div>
+  <h2>Sold · realized ${gain(rpl)}</h2><div class="panel">${table(['Stock','Sell date','Sold shares','Sell price','Cost','Profit / loss $','Profit / loss %'],
+    [...PF.sells].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<tr><td><b>${esc(x.ticker)}</b></td><td>${esc(x.date)}</td><td>${x.shares}</td><td>${usd(x.price)}</td><td>${usd(x.cost)}</td><td>${x.check==='OK'?gain(x.pl):`<span class="dn">${esc(x.check)}</span>`}</td><td>${gpct(x.plPct)}</td></tr>`),'No sales yet.')}</div>
+  <p class="mut">Prices come from Google Finance and may be delayed. To correct or delete an entry, edit the row in your Google Sheet, then press Refresh.</p>`;
+}
+async function save(body,form){
+  const btn=form?.querySelector('button');if(btn)btn.disabled=true;
+  try{PF=await call(body);if(tab==='portfolio')drawPF()}
+  catch(e){const m=$id('pfmsg');if(m){m.textContent=e.message;m.scrollIntoView({block:'center'})}if(btn)btn.disabled=false}
+}
+document.addEventListener('submit',e=>{
+  const f=e.target,k=f.dataset.form;if(!k)return;e.preventDefault();
+  const v=Object.fromEntries(new FormData(f));
+  if(k==='connect'){if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(v.url.trim()))return connect('The link should start with https://script.google.com/ and end with /exec');
+    store.set('conn',{url:v.url.trim(),key:v.key});PF=null;portfolio()}
+  else save({action:k,...v},f);
+});
 
 document.addEventListener('click',e=>{
-  const el=e.target.closest('[data-grp],[data-reset],[data-ssort],[data-go],[data-page],[data-rm],[data-rtf],[data-maall],[data-save],[data-forget]');if(!el)return;const d=el.dataset;
+  const el=e.target.closest('[data-grp],[data-reset],[data-ssort],[data-go],[data-page],[data-rm],[data-rtf],[data-maall],[data-pfv],[data-refresh],[data-forget],[data-sellit],[data-edit],[data-unwatch]');if(!el)return;const d=el.dataset;
   if(d.grp){SC.grp=d.grp;screener()}
   else if(d.reset){SC.f={};SC.page=0;store.set('screen',SC);screener()}
   else if(d.ssort){SC.sort=[d.ssort,SC.sort[0]===d.ssort?-SC.sort[1]:-1];results()}
@@ -129,8 +183,12 @@ document.addEventListener('click',e=>{
   else if(d.rm){RS.sel=RS.sel.filter(s=>s!==d.rm);store.set('research',RS.sel);research()}
   else if(d.rtf){RS.tf=d.rtf;research()}
   else if(d.maall){RS.ma=RS.ma.length===4?[]:MAS.map(m=>m[0]);store.set('ma',RS.ma);research()}
-  else if(d.save){const u=$id('su').value.trim();if(/^https:\/\/docs\.google\.com\//.test(u)){store.set('sheet',u);portfolio()}else alert('Paste a link that starts with https://docs.google.com/')}
-  else if(d.forget){store.set('sheet',null);portfolio()}
+  else if(d.pfv){PFV=d.pfv;drawPF()}
+  else if(d.refresh){PF=null;portfolio()}
+  else if(d.forget){store.set('conn',null);PF=null;connect()}
+  else if(d.sellit){const f=document.querySelector('form[data-form=sell]');f.ticker.value=d.sellit;f.scrollIntoView({block:'center'});f.shares.focus()}
+  else if(d.edit){const w=PF.watch.find(x=>x.ticker===d.edit),f=document.querySelector('form[data-form=watch]');['ticker','act','buyAt','sellAt','ceo','cro'].forEach(k=>f[k].value=w[k]??'');f.scrollIntoView({block:'center'})}
+  else if(d.unwatch){if(confirm('Remove '+d.unwatch+' from the watchlist?'))save({action:'watch',ticker:d.unwatch,remove:true})}
 });
 document.addEventListener('change',e=>{
   const t=e.target,d=t.dataset;
@@ -144,3 +202,5 @@ document.addEventListener('change',e=>{
     if(!RS.sel.includes(hit.s)){if(RS.sel.length>=5){t.value='';t.placeholder='Maximum of 5: remove one first';return}RS.sel.push(hit.s)}
     store.set('research',RS.sel);research()}
 });
+
+document.head.insertAdjacentHTML('beforeend','<style>.pf{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}.pf label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:#b9c8d8}.pf input,.pf select{background:#0f1b2a;border:1px solid #2b4058;color:#fff;border-radius:6px;padding:6px 8px;color-scheme:dark;cursor:text}.pf input[type=url]{min-width:min(420px,70vw)}.pf button:disabled{opacity:.5}</style>');
