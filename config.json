@@ -1,0 +1,375 @@
+{
+ "world": [
+  {
+   "group": "Global",
+   "items": [
+    {
+     "s": "VT",
+     "n": "Total World"
+    },
+    {
+     "s": "VXUS",
+     "n": "World ex-U.S."
+    },
+    {
+     "s": "VEA",
+     "n": "Developed ex-U.S."
+    },
+    {
+     "s": "VWO",
+     "n": "Emerging Markets"
+    }
+   ]
+  },
+  {
+   "group": "Americas",
+   "items": [
+    {
+     "s": "VTI",
+     "n": "United States"
+    },
+    {
+     "s": "EWC",
+     "n": "Canada"
+    },
+    {
+     "s": "EWW",
+     "n": "Mexico"
+    },
+    {
+     "s": "EWZ",
+     "n": "Brazil"
+    },
+    {
+     "s": "ARGT",
+     "n": "Argentina"
+    },
+    {
+     "s": "ECH",
+     "n": "Chile"
+    },
+    {
+     "s": "ILF",
+     "n": "Latin America 40"
+    }
+   ]
+  },
+  {
+   "group": "Europe",
+   "items": [
+    {
+     "s": "VGK",
+     "n": "Europe (broad)"
+    },
+    {
+     "s": "EWU",
+     "n": "United Kingdom"
+    },
+    {
+     "s": "EWG",
+     "n": "Germany"
+    },
+    {
+     "s": "EWQ",
+     "n": "France"
+    },
+    {
+     "s": "EWI",
+     "n": "Italy"
+    },
+    {
+     "s": "EWP",
+     "n": "Spain"
+    },
+    {
+     "s": "EWL",
+     "n": "Switzerland"
+    },
+    {
+     "s": "EWN",
+     "n": "Netherlands"
+    },
+    {
+     "s": "EWD",
+     "n": "Sweden"
+    },
+    {
+     "s": "EPOL",
+     "n": "Poland"
+    }
+   ]
+  },
+  {
+   "group": "Asia-Pacific",
+   "items": [
+    {
+     "s": "VPL",
+     "n": "Pacific (broad)"
+    },
+    {
+     "s": "EWJ",
+     "n": "Japan"
+    },
+    {
+     "s": "MCHI",
+     "n": "China"
+    },
+    {
+     "s": "INDA",
+     "n": "India"
+    },
+    {
+     "s": "EWY",
+     "n": "South Korea"
+    },
+    {
+     "s": "EWT",
+     "n": "Taiwan"
+    },
+    {
+     "s": "EWH",
+     "n": "Hong Kong"
+    },
+    {
+     "s": "EWS",
+     "n": "Singapore"
+    },
+    {
+     "s": "EWA",
+     "n": "Australia"
+    },
+    {
+     "s": "EWM",
+     "n": "Malaysia"
+    },
+    {
+     "s": "THD",
+     "n": "Thailand"
+    },
+    {
+     "s": "EIDO",
+     "n": "Indonesia"
+    },
+    {
+     "s": "VNM",
+     "n": "Vietnam"
+    }
+   ]
+  },
+  {
+   "group": "Middle East & Africa",
+   "items": [
+    {
+     "s": "KSA",
+     "n": "Saudi Arabia"
+    },
+    {
+     "s": "EIS",
+     "n": "Israel"
+    },
+    {
+     "s": "TUR",
+     "n": "Turkey"
+    },
+    {
+     "s": "EZA",
+     "n": "South Africa"
+    }
+   ]
+  }
+ ],
+ "sectors": [
+  {
+   "group": "Market & size",
+   "items": [
+    {
+     "s": "VTI",
+     "n": "Total U.S. Stock Market"
+    },
+    {
+     "s": "VOO",
+     "n": "U.S. Large-Cap (S&P 500)"
+    },
+    {
+     "s": "RSP",
+     "n": "U.S. Large-Cap Equal Weight"
+    },
+    {
+     "s": "VV",
+     "n": "U.S. Large-Cap (CRSP)"
+    },
+    {
+     "s": "VO",
+     "n": "U.S. Mid-Cap"
+    },
+    {
+     "s": "VB",
+     "n": "U.S. Small-Cap"
+    },
+    {
+     "s": "VXUS",
+     "n": "International (Ex-U.S.)"
+    },
+    {
+     "s": "IEF",
+     "n": "10-Year U.S. Treasury (IEF)"
+    },
+    {
+     "s": "^TNX",
+     "n": "10-Year Treasury Yield"
+    },
+    {
+     "s": "^VIX",
+     "n": "VIX (Market Volatility)"
+    }
+   ]
+  },
+  {
+   "group": "Sectors - Vanguard",
+   "items": [
+    {
+     "s": "VGT",
+     "n": "Information Technology"
+    },
+    {
+     "s": "VHT",
+     "n": "Health Care"
+    },
+    {
+     "s": "VFH",
+     "n": "Financials"
+    },
+    {
+     "s": "VCR",
+     "n": "Consumer Discretionary"
+    },
+    {
+     "s": "VOX",
+     "n": "Communication Services"
+    },
+    {
+     "s": "VIS",
+     "n": "Industrials"
+    },
+    {
+     "s": "VDC",
+     "n": "Consumer Staples"
+    },
+    {
+     "s": "VDE",
+     "n": "Energy"
+    },
+    {
+     "s": "VPU",
+     "n": "Utilities"
+    },
+    {
+     "s": "VNQ",
+     "n": "Real Estate"
+    },
+    {
+     "s": "VAW",
+     "n": "Materials"
+    }
+   ]
+  },
+  {
+   "group": "Sectors - State Street (SPDR)",
+   "items": [
+    {
+     "s": "XLK",
+     "n": "Information Technology"
+    },
+    {
+     "s": "XLV",
+     "n": "Health Care"
+    },
+    {
+     "s": "XLF",
+     "n": "Financials"
+    },
+    {
+     "s": "XLY",
+     "n": "Consumer Discretionary"
+    },
+    {
+     "s": "XLC",
+     "n": "Communication Services"
+    },
+    {
+     "s": "XLI",
+     "n": "Industrials"
+    },
+    {
+     "s": "XLP",
+     "n": "Consumer Staples"
+    },
+    {
+     "s": "XLE",
+     "n": "Energy"
+    },
+    {
+     "s": "XLU",
+     "n": "Utilities"
+    },
+    {
+     "s": "XLRE",
+     "n": "Real Estate"
+    },
+    {
+     "s": "XLB",
+     "n": "Materials"
+    }
+   ]
+  },
+  {
+   "group": "Sectors - iShares",
+   "items": [
+    {
+     "s": "IYW",
+     "n": "Information Technology"
+    },
+    {
+     "s": "IYH",
+     "n": "Health Care"
+    },
+    {
+     "s": "IYF",
+     "n": "Financials"
+    },
+    {
+     "s": "IYC",
+     "n": "Consumer Discretionary"
+    },
+    {
+     "s": "IYZ",
+     "n": "Communication Services"
+    },
+    {
+     "s": "IYJ",
+     "n": "Industrials"
+    },
+    {
+     "s": "IYK",
+     "n": "Consumer Staples"
+    },
+    {
+     "s": "IYE",
+     "n": "Energy"
+    },
+    {
+     "s": "IDU",
+     "n": "Utilities"
+    },
+    {
+     "s": "IYR",
+     "n": "Real Estate"
+    },
+    {
+     "s": "IYM",
+     "n": "Materials"
+    }
+   ]
+  }
+ ]
+}

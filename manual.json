@@ -1,0 +1,288 @@
+{
+ "VTI": {
+  "er": 0.03,
+  "pe": 23.45,
+  "fpe": null,
+  "peg": null,
+  "asof": "2026-11-13"
+ },
+ "VOO": {
+  "er": 0.03,
+  "pe": 23.95,
+  "fpe": null,
+  "peg": null,
+  "asof": "2026-11-13"
+ },
+ "RSP": {
+  "er": 0.2,
+  "pe": 20.19,
+  "fpe": null,
+  "peg": null,
+  "asof": "2026-11-13"
+ },
+ "VV": {
+  "er": 0.03,
+  "pe": 24.07,
+  "fpe": null,
+  "peg": null,
+  "asof": "2026-11-13"
+ },
+ "VO": {
+  "er": 0.03,
+  "pe": 21.96,
+  "fpe": null,
+  "peg": null,
+  "asof": "2026-11-13"
+ },
+ "VB": {
+  "er": 0.03,
+  "pe": 19.48,
+  "fpe": null,
+  "peg": null,
+  "asof": "2026-11-13"
+ },
+ "VXUS": {
+  "er": 0.05,
+  "pe": 15.61,
+  "fpe": null,
+  "peg": null,
+  "asof": "2026-11-13"
+ },
+ "IEF": {
+  "er": 0.15,
+  "fpe": null,
+  "peg": null,
+  "asof": "2026-11-13"
+ },
+ "XLK": {
+  "er": 0.08,
+  "pe": 30.03,
+  "fpe": null,
+  "peg": null,
+  "asof": "2026-11-13"
+ },
+ "VGT": {
+  "er": 0.09,
+  "pe": 27.71,
+  "fpe": null,
+  "peg": null,
+  "asof": "2026-11-13"
+ },
+ "IYW": {
+  "er": 0.37,
+  "pe": 29.2,
+  "fpe": null,
+  "peg": null,
+  "asof": "2026-11-13"
+ },
+ "XLV": {
+  "er": 0.08,
+  "pe": 30.78,
+  "fpe": null,
+  "peg": null,
+  "asof": "2026-11-13"
+ },
+ "VHT": {
+  "er": 0.09,
+  "pe": 32.43,
+  "fpe": null,
+  "peg": null,
+  "asof": "2026-11-13"
+ },
+ "IYH": {
+  "er": 0.37,
+  "pe": 30.51,
+  "fpe": null,
+  "peg": null,
+  "asof": "2026-11-13"
+ },
+ "XLF": {
+  "er": 0.08,
+  "pe": 15.85,
+  "fpe": null,
+  "peg": null,
+  "asof": "2026-11-13"
+ },
+ "VFH": {
+  "er": 0.09,
+  "pe": 16.02,
+  "fpe": null,
+  "peg": null,
+  "asof": "2026-11-13"
+ },
+ "IYF": {
+  "er": 0.37,
+  "pe": 14.35,
+  "fpe": null,
+  "peg": null,
+  "asof": "2026-11-13"
+ },
+ "XLY": {
+  "er": 0.08,
+  "pe": 25.11,
+  "fpe": null,
+  "peg": null,
+  "asof": "2026-11-13"
+ },
+ "VCR": {
+  "er": 0.09,
+  "pe": 23.87,
+  "fpe": null,
+  "peg": null,
+  "asof": "2026-11-13"
+ },
+ "IYC": {
+  "er": 0.37,
+  "pe": 23.26,
+  "fpe": null,
+  "peg": null,
+  "asof": "2026-11-13"
+ },
+ "XLC": {
+  "er": 0.08,
+  "pe": 17.26,
+  "fpe": null,
+  "peg": null,
+  "asof": "2026-11-13"
+ },
+ "VOX": {
+  "er": 0.09,
+  "pe": 16.8,
+  "fpe": null,
+  "peg": null,
+  "asof": "2026-11-13"
+ },
+ "IYZ": {
+  "er": 0.37,
+  "pe": 17.84,
+  "fpe": null,
+  "peg": null,
+  "asof": "2026-11-13"
+ },
+ "XLI": {
+  "er": 0.08,
+  "pe": 27.07,
+  "fpe": null,
+  "peg": null,
+  "asof": "2026-11-13"
+ },
+ "VIS": {
+  "er": 0.09,
+  "pe": 27.21,
+  "fpe": null,
+  "peg": null,
+  "asof": "2026-11-13"
+ },
+ "IYJ": {
+  "er": 0.37,
+  "pe": 25.71,
+  "fpe": null,
+  "peg": null,
+  "asof": "2026-11-13"
+ },
+ "XLP": {
+  "er": 0.08,
+  "pe": 24.85,
+  "fpe": null,
+  "peg": null,
+  "asof": "2026-11-13"
+ },
+ "VDC": {
+  "er": 0.09,
+  "pe": 28.16,
+  "fpe": null,
+  "peg": null,
+  "asof": "2026-11-13"
+ },
+ "IYK": {
+  "er": 0.37,
+  "pe": 23.1,
+  "fpe": null,
+  "peg": null,
+  "asof": "2026-11-13"
+ },
+ "XLE": {
+  "er": 0.08,
+  "pe": 16.23,
+  "fpe": null,
+  "peg": null,
+  "asof": "2026-11-13"
+ },
+ "VDE": {
+  "er": 0.09,
+  "pe": 17.74,
+  "fpe": null,
+  "peg": null,
+  "asof": "2026-11-13"
+ },
+ "IYE": {
+  "er": 0.37,
+  "pe": 16.08,
+  "fpe": null,
+  "peg": null,
+  "asof": "2026-11-13"
+ },
+ "XLU": {
+  "er": 0.08,
+  "pe": 18.11,
+  "fpe": null,
+  "peg": null,
+  "asof": "2026-11-13"
+ },
+ "VPU": {
+  "er": 0.09,
+  "pe": 19.87,
+  "fpe": null,
+  "peg": null,
+  "asof": "2026-11-13"
+ },
+ "IDU": {
+  "er": 0.37,
+  "pe": 18.84,
+  "fpe": null,
+  "peg": null,
+  "asof": "2026-11-13"
+ },
+ "XLRE": {
+  "er": 0.08,
+  "pe": 29.63,
+  "fpe": null,
+  "peg": null,
+  "asof": "2026-11-13"
+ },
+ "VNQ": {
+  "er": 0.13,
+  "pe": 30.53,
+  "fpe": null,
+  "peg": null,
+  "asof": "2026-11-13"
+ },
+ "IYR": {
+  "er": 0.37,
+  "pe": 26.21,
+  "fpe": null,
+  "peg": null,
+  "asof": "2026-11-13"
+ },
+ "XLB": {
+  "er": 0.08,
+  "pe": 21.72,
+  "fpe": null,
+  "peg": null,
+  "asof": "2026-11-13"
+ },
+ "VAW": {
+  "er": 0.09,
+  "pe": 23.04,
+  "fpe": null,
+  "peg": null,
+  "asof": "2026-11-13"
+ },
+ "IYM": {
+  "er": 0.37,
+  "pe": 23.05,
+  "fpe": null,
+  "peg": null,
+  "asof": "2026-11-13"
+ }
+}

@@ -1,0 +1,452 @@
+[
+ {
+  "t": "10-K / 10-Q",
+  "c": "Filings",
+  "d": "A U.S. company's annual and quarterly reports to the SEC.",
+  "w": ""
+ },
+ {
+  "t": "52-Week High/Low",
+  "c": "Technical",
+  "d": "The highest and lowest prices of the past year.",
+  "w": ""
+ },
+ {
+  "t": "After-Hours Trading",
+  "c": "Trading",
+  "d": "Trading after the regular 4:00 p.m. ET close, usually with less liquidity.",
+  "w": ""
+ },
+ {
+  "t": "Annualized Return",
+  "c": "Performance & Operations",
+  "d": "The yearly rate that would produce the same cumulative return over a period: (1 + cumulative return)^(1 / years) - 1.",
+  "w": "Lets you compare a 5-year result with a 10-year result on the same yearly scale."
+ },
+ {
+  "t": "Assets Under Management (AUM)",
+  "c": "Fund Size & Scale",
+  "d": "The total market value of all the financial assets managed by the ETF on behalf of its investors.",
+  "w": "Higher AUM generally signals fund stability, lower risk of closure, and tighter trading spreads."
+ },
+ {
+  "t": "Authorized Participant (AP)",
+  "c": "Market Structure",
+  "d": "A broker-dealer or market maker that can create and redeem ETF shares directly with the fund, in large blocks called creation units, usually in exchange for a basket of the underlying securities.",
+  "w": "This arbitrage mechanism keeps the ETF's market price tightly anchored to its NAV, preventing wide deviations."
+ },
+ {
+  "t": "Bear Market",
+  "c": "Market conditions",
+  "d": "A decline of 20% or more from a recent high.",
+  "w": ""
+ },
+ {
+  "t": "Beta",
+  "c": "Risk",
+  "d": "Sensitivity of a stock to market moves; 1.0 moves with the market.",
+  "w": ""
+ },
+ {
+  "t": "Bid-Ask Spread",
+  "c": "Cost & Trading",
+  "d": "The difference between the highest price a buyer is willing to pay (bid) and the lowest price a seller is willing to accept (ask) for an ETF share.",
+  "w": "Represents an implicit trading cost; tight spreads indicate high liquidity, while wide spreads increase transaction friction."
+ },
+ {
+  "t": "Bond",
+  "c": "Fixed Income",
+  "d": "A loan you make to a government or company: it pays you regular interest (the coupon) and returns your principal (face value) on a set maturity date.",
+  "w": "Bonds provide income and usually move differently from stocks; when interest rates rise, existing bond prices generally fall, and when rates fall, prices rise."
+ },
+ {
+  "t": "Bull Market",
+  "c": "Market conditions",
+  "d": "A sustained rise, commonly 20% or more from a low.",
+  "w": ""
+ },
+ {
+  "t": "Buyback",
+  "c": "Basics",
+  "d": "A company repurchasing its own shares.",
+  "w": ""
+ },
+ {
+  "t": "Cash-Secured Put",
+  "c": "Trading",
+  "d": "Selling a put while holding enough cash to buy the shares if assigned.",
+  "w": ""
+ },
+ {
+  "t": "Correction",
+  "c": "Market conditions",
+  "d": "A decline of 10% to 20% from a recent high.",
+  "w": ""
+ },
+ {
+  "t": "Covered Call",
+  "c": "Trading",
+  "d": "Selling a call on shares you already own.",
+  "w": ""
+ },
+ {
+  "t": "Debt/Equity",
+  "c": "Fundamentals",
+  "d": "Total debt divided by shareholders' equity.",
+  "w": ""
+ },
+ {
+  "t": "Dilution",
+  "c": "Basics",
+  "d": "New shares reducing each existing share's ownership.",
+  "w": ""
+ },
+ {
+  "t": "Diversification",
+  "c": "Strategy",
+  "d": "Spreading money across holdings to reduce the effect of any one.",
+  "w": ""
+ },
+ {
+  "t": "Dividend",
+  "c": "Income",
+  "d": "A portion of profit a company pays to shareholders.",
+  "w": ""
+ },
+ {
+  "t": "Dividend Yield",
+  "c": "Income & Valuation",
+  "d": "Usually the trailing 12 months of distributions divided by the current price, as a percentage. The SEC 30-day yield is calculated differently and can differ.",
+  "w": "Crucial for income-focused investors looking for regular cash flow from their holdings."
+ },
+ {
+  "t": "Dollar-Cost Averaging",
+  "c": "Strategy",
+  "d": "Investing a fixed amount on a regular schedule.",
+  "w": ""
+ },
+ {
+  "t": "EPS",
+  "c": "Fundamentals",
+  "d": "Earnings per share: net income divided by shares outstanding.",
+  "w": ""
+ },
+ {
+  "t": "Equal Weighting",
+  "c": "Index Construction",
+  "d": "A method where every holding gets the same weight (about 0.2% each in a 500-stock index) and the fund is periodically rebalanced, instead of weighting by company size.",
+  "w": "Comparing an equal-weight fund (RSP) with a market-cap-weighted one (VOO) shows whether the market is being driven by a few mega-cap stocks or is rising broadly."
+ },
+ {
+  "t": "EV/EBITDA",
+  "c": "Valuation",
+  "d": "Enterprise value divided by earnings before interest, taxes, depreciation and amortization.",
+  "w": ""
+ },
+ {
+  "t": "Ex-Dividend Date",
+  "c": "Income",
+  "d": "Buy on or after this date and you do not receive the upcoming dividend.",
+  "w": ""
+ },
+ {
+  "t": "Exchange-Traded Fund (ETF)",
+  "c": "General Definition",
+  "d": "An investment fund traded on stock exchanges, much like individual stocks, that holds a basket of securities (stocks, bonds, commodities) and typically aims to track an index, although some ETFs are actively managed.",
+  "w": "Provides instant diversification, intraday liquidity, and generally lower costs than traditional mutual funds."
+ },
+ {
+  "t": "Expense Ratio",
+  "c": "Cost & Operations",
+  "d": "The annual fee to operate and manage the fund, expressed as a percentage of the fund's average net assets (0.03% is about $3 per $10,000). It is deducted inside the fund every day, not billed to you.",
+  "w": "Directly reduces your investment returns over time; lower expense ratios compound into significant long-term savings."
+ },
+ {
+  "t": "Forward P/E",
+  "c": "Valuation",
+  "d": "Price divided by analysts' estimated earnings for the next 12 months (or next fiscal year).",
+  "w": "Reflects expected growth, so it is usually lower than TTM P/E for growing sectors; it relies on estimates that can be wrong."
+ },
+ {
+  "t": "Free Cash Flow",
+  "c": "Fundamentals",
+  "d": "Operating cash flow minus capital spending.",
+  "w": ""
+ },
+ {
+  "t": "GICS Sector",
+  "c": "Market Structure",
+  "d": "The Global Industry Classification Standard, developed by S&P and MSCI, divides stocks into 11 sectors (such as Information Technology, Health Care, and Energy).",
+  "w": "Defines what each sector ETF holds, so the sector ETFs can be added up to reflect the whole market."
+ },
+ {
+  "t": "Gross Margin",
+  "c": "Fundamentals",
+  "d": "Revenue minus cost of goods sold, as a percentage of revenue.",
+  "w": ""
+ },
+ {
+  "t": "How to Read the VIX",
+  "c": "Market Indicator",
+  "d": "The VIX is quoted as an annualized percentage: a VIX of 20 implies an expected move of about 20% over a year, or roughly 20 / 3.46 = 5.8% (one standard deviation) over the next month. Common rule of thumb: below 15 is calm, 15 to 20 is normal, 20 to 30 is elevated concern, above 30 is high fear, and above 40 is panic. Its long-term average is roughly 19 to 20, and it peaked above 80 in 2008 and 2020.",
+  "w": "Look at direction and level together: a rising VIX alongside falling stocks signals stress, while a very low VIX can signal complacency. It measures expected size of moves, not direction, and it is not a reliable timing tool by itself."
+ },
+ {
+  "t": "Inception Date",
+  "c": "General Definition",
+  "d": "The official date when the ETF was launched, began operations, and started trading on an exchange.",
+  "w": "Determines the availability of long-term historical return data (e.g., 5-year and 10-year track records)."
+ },
+ {
+  "t": "Index Fund",
+  "c": "General Definition",
+  "d": "A type of mutual fund or ETF constructed to match or track the components of a specific financial market index, such as the S&P 500 or total stock market.",
+  "w": "Offers passive, broad-market exposure with minimal management intervention and lower costs."
+ },
+ {
+  "t": "IPO",
+  "c": "Basics",
+  "d": "Initial public offering: a company's first sale of shares to the public.",
+  "w": ""
+ },
+ {
+  "t": "Large-, Mid-, and Small-Cap",
+  "c": "Market Structure",
+  "d": "Categories of companies by market capitalization (share price times shares outstanding). Index providers define the cutoffs differently (for example, CRSP uses percentiles of total U.S. market cap), so there is no single dollar threshold.",
+  "w": "Smaller companies tend to be more volatile with higher growth potential, while large caps are more stable; comparing the three shows which part of the market is leading."
+ },
+ {
+  "t": "Limit Order",
+  "c": "Trading",
+  "d": "Buy or sell only at your price or better; it may not fill.",
+  "w": ""
+ },
+ {
+  "t": "Liquidity",
+  "c": "Trading & Market Structure",
+  "d": "A measure of how easily ETF shares can be bought or sold on the market without causing a drastic change in the share price.",
+  "w": "High liquidity ensures you can enter and exit positions quickly without price slippage."
+ },
+ {
+  "t": "Market Capitalization",
+  "c": "Basics",
+  "d": "Share price times shares outstanding.",
+  "w": ""
+ },
+ {
+  "t": "Market Order",
+  "c": "Trading",
+  "d": "Buy or sell immediately at the best available price.",
+  "w": ""
+ },
+ {
+  "t": "Market Price",
+  "c": "Valuation & Trading",
+  "d": "The current price at which ETF shares are bought and sold on the open stock exchange throughout the trading day, driven by supply and demand.",
+  "w": "Determines the actual execution price you pay when buying or selling shares in your brokerage account."
+ },
+ {
+  "t": "Market-Cap Weighting",
+  "c": "Index Construction",
+  "d": "A method where each holding's weight in the fund is proportional to its company's market value (share price times shares outstanding).",
+  "w": "Large companies dominate returns; a few mega-cap stocks can drive an index or sector ETF's performance."
+ },
+ {
+  "t": "Moving Average",
+  "c": "Technical",
+  "d": "The average price over a set number of periods, such as the 50-day, 200-day or 200-week.",
+  "w": ""
+ },
+ {
+  "t": "Mutual Fund",
+  "c": "General Definition",
+  "d": "A pooled investment fund that holds a basket of stocks, bonds, or other securities, where shares are bought and sold only once per day, after the market closes, at that day's NAV.",
+  "w": "Unlike an ETF, which trades on an exchange all day like a stock, a mutual fund is bought from and redeemed with the fund company itself, often with investment minimums and sometimes higher fees or sales charges."
+ },
+ {
+  "t": "Net Asset Value (NAV)",
+  "c": "Valuation",
+  "d": "The per-share value of an ETF's underlying assets, calculated at the end of each trading day by subtracting total liabilities from total assets and dividing by shares outstanding.",
+  "w": "The per-share value of the fund's actual holdings, which the market price is compared against. ETFs also publish an intraday estimate called iNAV."
+ },
+ {
+  "t": "Net Profit Margin",
+  "c": "Fundamentals",
+  "d": "Net income as a percentage of revenue.",
+  "w": ""
+ },
+ {
+  "t": "Operating Margin",
+  "c": "Fundamentals",
+  "d": "Operating income as a percentage of revenue.",
+  "w": ""
+ },
+ {
+  "t": "Option",
+  "c": "Trading",
+  "d": "A contract giving the right, not the obligation, to buy (call) or sell (put) at a set price by a date.",
+  "w": ""
+ },
+ {
+  "t": "P/E Ratio (TTM)",
+  "c": "Valuation",
+  "d": "Price divided by the earnings per share of the last 12 months (trailing twelve months); for an ETF it is a weighted average across the holdings, and the exact method varies by data provider.",
+  "w": "Shows how much investors pay per dollar of past earnings, so you can compare how expensive one sector is against another or against its own history."
+ },
+ {
+  "t": "Payout Ratio",
+  "c": "Income",
+  "d": "Dividends as a percentage of earnings.",
+  "w": ""
+ },
+ {
+  "t": "PEG Ratio",
+  "c": "Valuation",
+  "d": "P/E divided by the expected earnings growth rate.",
+  "w": ""
+ },
+ {
+  "t": "Premium / Discount",
+  "c": "Valuation & Trading",
+  "d": "The percentage difference between an ETF's market price and its NAV. Trading above NAV is a premium; trading below NAV is a discount.",
+  "w": "Helps identify if you are overpaying or getting a bargain relative to the actual underlying assets."
+ },
+ {
+  "t": "Price/Book (P/B)",
+  "c": "Valuation",
+  "d": "Market value divided by shareholders' equity.",
+  "w": ""
+ },
+ {
+  "t": "Price/Sales (P/S)",
+  "c": "Valuation",
+  "d": "Market value divided by revenue.",
+  "w": ""
+ },
+ {
+  "t": "Primary Market vs. Secondary Market",
+  "c": "Market Structure",
+  "d": "The primary market is where new ETF shares are created/redeemed by APs; the secondary market is where everyday investors trade existing shares on stock exchanges (NYSE, Nasdaq).",
+  "w": "Everyday investors trade with each other on the exchange, not with the fund; APs add or remove shares behind the scenes to keep the price near NAV."
+ },
+ {
+  "t": "Rebalancing",
+  "c": "Strategy",
+  "d": "Restoring a portfolio to its target weights.",
+  "w": ""
+ },
+ {
+  "t": "Return on Assets (ROA)",
+  "c": "Fundamentals",
+  "d": "Net income divided by total assets.",
+  "w": ""
+ },
+ {
+  "t": "Return on Equity (ROE)",
+  "c": "Fundamentals",
+  "d": "Net income divided by shareholders' equity.",
+  "w": ""
+ },
+ {
+  "t": "Return on Invested Capital (ROIC)",
+  "c": "Fundamentals",
+  "d": "After-tax operating profit divided by invested capital.",
+  "w": ""
+ },
+ {
+  "t": "RSI (14)",
+  "c": "Technical",
+  "d": "A 0-100 momentum gauge over 14 periods; above 70 is often called overbought, below 30 oversold.",
+  "w": ""
+ },
+ {
+  "t": "Short Interest",
+  "c": "Trading",
+  "d": "Shares sold short and not yet bought back, often shown as a percentage of float.",
+  "w": ""
+ },
+ {
+  "t": "Short Selling",
+  "c": "Trading",
+  "d": "Selling borrowed shares to profit if the price falls; losses can be unlimited.",
+  "w": ""
+ },
+ {
+  "t": "Stock",
+  "c": "Basics",
+  "d": "A share of ownership in a company.",
+  "w": ""
+ },
+ {
+  "t": "Stock Split",
+  "c": "Basics",
+  "d": "Dividing shares into more (or fewer) shares without changing total value.",
+  "w": ""
+ },
+ {
+  "t": "Stop Order",
+  "c": "Trading",
+  "d": "Becomes a market order once a set price is reached.",
+  "w": ""
+ },
+ {
+  "t": "Stop-Limit Order",
+  "c": "Trading",
+  "d": "Becomes a limit order once a set price is reached.",
+  "w": ""
+ },
+ {
+  "t": "Support and Resistance",
+  "c": "Technical",
+  "d": "Price levels where buying or selling has tended to halt a move.",
+  "w": ""
+ },
+ {
+  "t": "Total Return",
+  "c": "Performance & Operations",
+  "d": "The gain or loss on an investment including both price change and dividends or distributions reinvested over a period.",
+  "w": "The fair way to compare ETFs: a price-only return understates income-heavy sectors such as utilities, real estate, and energy."
+ },
+ {
+  "t": "Tracking Difference",
+  "c": "Performance & Operations",
+  "d": "The simple gap between an ETF's total return and its index's total return over a period, mostly reflecting the expense ratio and trading costs.",
+  "w": "Shows what you actually gave up versus the index, in plain percentage points (compare with tracking error, which measures consistency)."
+ },
+ {
+  "t": "Tracking Error",
+  "c": "Performance & Operations",
+  "d": "The standard deviation of the return differences between a fund (NAV) and its index over time. It measures how consistently the fund follows the index.",
+  "w": "Measures how effectively the fund manager replicates the index; lower tracking error indicates higher management efficiency."
+ },
+ {
+  "t": "Treasury Bonds (U.S. Treasury Securities)",
+  "c": "Fixed Income",
+  "d": "Debt issued by the U.S. government and backed by its full faith and credit: bills mature in a year or less, notes in 2 to 10 years, and bonds in 20 to 30 years. The '10-year Treasury' is technically a note, though it is commonly called a bond.",
+  "w": "Treated as the lowest-credit-risk benchmark in the market; their interest is exempt from state and local income tax, and their yields set the baseline for mortgages and corporate borrowing rates."
+ },
+ {
+  "t": "Treasury Yield",
+  "c": "Fixed Income",
+  "d": "The annual return an investor earns by buying a Treasury at its current price and holding it to maturity, expressed as a percentage (for example, a 4.84% 10-year yield). Yield and price move in opposite directions.",
+  "w": "The 10-year yield is the key gauge of interest-rate expectations: rising yields raise borrowing costs and can pressure stock valuations (especially growth stocks), while a falling yield often signals a flight to safety."
+ },
+ {
+  "t": "VIX (CBOE Volatility Index)",
+  "c": "Market Indicator",
+  "d": "An index, often called the 'fear gauge', that measures the stock market's expected volatility of the S&P 500 over the next 30 days, calculated from S&P 500 option prices. It is a number, not a fund, so it cannot be bought directly.",
+  "w": "Tends to spike when stocks fall sharply and stay low in calm markets, giving a quick read on investor anxiety; products that track the VIX (via futures) lose value over time and are not a simple way to 'own' it."
+ },
+ {
+  "t": "Volatility",
+  "c": "Risk",
+  "d": "How much and how fast a price moves.",
+  "w": ""
+ },
+ {
+  "t": "Volume",
+  "c": "Trading",
+  "d": "Number of shares traded in a period.",
+  "w": ""
+ }
+]
