@@ -112,7 +112,7 @@ function info(){
 }
 
 let PF=null,PFV='hold';
-const ACT=['','Buy at $','Buy','Hold','Sell','Sell at $'],RATE=['','Buy-Full Position','Buy-Moderate','Buy-Starter','Hold-Watchlist','Sell-Starter','Sell-Moderate','Sell-Full Position'];
+const ACT=['','Buy at $','Buy','Hold','Sell','Sell at $'],RATE=['','Buy-Full Position','Buy-Moderate','Buy-Starter','Hold-Watchlist','Sell-Starter','Sell-Moderate','Sell-Full Position','Pass'];
 const usd=v=>v==null?'—':(v<0?'-$':'$')+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const gain=v=>`<span class="${cls(v)}">${usd(v)}</span>`,gpct=v=>`<span class="${cls(v)}">${pct(v)}</span>`;
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
@@ -139,27 +139,44 @@ function holdings(){
   PF.buys.filter(b=>b.left>1e-9).forEach(b=>{const h=m.get(b.ticker)||{t:b.ticker,sh:0,cost:0,now:b.now};h.sh+=b.left;h.cost+=b.left*b.price;m.set(b.ticker,h)});
   return[...m.values()].map(h=>({...h,value:h.now==null?null:h.sh*h.now,pl:h.now==null?null:h.sh*h.now-h.cost}));
 }
+// Sale money goes to cash; a purchase uses cash first and any extra counts as new money.
+function cashNow(){
+  const ev=[...PF.sells.filter(x=>x.check==='OK').map(x=>({d:x.date,o:0,v:x.shares*x.price})),
+    ...PF.buys.map(x=>({d:x.date,o:1,v:-(x.shares*x.price||0)}))].sort((a,b)=>a.d.localeCompare(b.d)||a.o-b.o);
+  return Math.round(ev.reduce((c,e)=>Math.max(0,c+e.v),0)*100)/100;
+}
+// watchlist signal: Buy at or below the buy price, Sell at or above the sell price
+const signal=w=>w.now==null?'':w.buyAt&&w.now<=w.buyAt?'<b class="up">Buy</b>':w.sellAt&&w.now>=w.sellAt?'<b class="dn">Sell</b>':'';
 const field=(n,l,type,extra='')=>`<label>${l}<input name="${n}" type="${type}" ${extra}></label>`;
 const tradeForm=(kind,label)=>`<form class="pf" data-form="${kind}">${field('ticker','Ticker','text','required')}${field('date',kind==='buy'?'Buy date':'Sell date','date',`required value="${today()}"`)}${field('shares',kind==='buy'?'Shares bought':'Number of sold shares','number','step="any" min="0" required')}${field('price',kind==='buy'?'Price paid':'Sell price','number','step="any" min="0" required')}<button class="chip on">${label}</button></form>`;
 const table=(heads,rows,empty)=>rows.length?`<table><tr>${heads.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.join('')}</table>`:`<p class="mut">${empty}</p>`;
 function drawPF(){
-  const h=holdings(),tot=h.reduce((a,x)=>a+(x.value||0),0),upl=h.reduce((a,x)=>a+(x.pl||0),0),rpl=PF.sells.reduce((a,x)=>a+(x.pl||0),0);
+  const h=holdings(),cash=cashNow(),tot=h.reduce((a,x)=>a+(x.value||0),cash),upl=h.reduce((a,x)=>a+(x.pl||0),0),rpl=PF.sells.reduce((a,x)=>a+(x.pl||0),0);
   const head=`<div class="row"><div class="seg"><button data-pfv="hold" class="${PFV==='hold'?'on':''}">Portfolio</button><button data-pfv="watch" class="${PFV==='watch'?'on':''}">Watchlist</button></div>
   <button class="chip" data-refresh="1">Refresh</button><button class="chip" data-forget="1">Disconnect</button><span id="pfmsg" class="dn"></span></div>`;
   if(PFV==='watch'){
     const opt=(n,l,list)=>`<label>${l}<select name="${n}">${list.map(o=>`<option>${o}</option>`).join('')}</select></label>`;
-    main.innerHTML=head+`<h2>Add or update a stock</h2><div class="panel"><form class="pf" data-form="watch">${field('ticker','Ticker','text','required')}${opt('act','Action',ACT)}${field('buyAt','Buy at $','number','step="any" min="0"')}${field('sellAt','Sell at $','number','step="any" min="0"')}${opt('ceo','CEO',RATE)}${opt('cro','CRO',RATE)}<button class="chip on">Save</button></form></div>
-    <h2>Watchlist</h2><div class="panel">${table(['Stock','Price','Action','Buy at','Sell at','Alert','CEO','CRO',''],PF.watch.map(w=>`<tr><td><b>${esc(w.ticker)}</b></td><td>${usd(w.now)}</td><td>${esc(w.act)}</td><td>${usd(w.buyAt)}</td><td>${usd(w.sellAt)}</td><td>${esc(w.alert)}</td><td>${esc(w.ceo)}</td><td>${esc(w.cro)}</td><td><button class="chip" data-edit="${esc(w.ticker)}">Edit</button> <button class="chip" data-unwatch="${esc(w.ticker)}">Remove</button></td></tr>`),'Nothing on the watchlist yet.')}</div>`;
+    const list=[...PF.watch].sort((a,b)=>(a.priority??1e9)-(b.priority??1e9)||a.ticker.localeCompare(b.ticker));
+    const planned=list.reduce((a,w)=>a+(w.target||0),0),old=list.some(w=>w.priority===undefined);
+    const box=(w,k,extra)=>`<input class="cellin" type="number" ${extra} data-wl="${k}" data-t="${esc(w.ticker)}" value="${w[k]??''}">`;
+    main.innerHTML=head+(old?'<p class="dn">Priority, Portfolio % and Pass need the new Code.gs in your sheet, deployed as a new version.</p>':'')+`<h2>Add or update a stock</h2><div class="panel"><form class="pf" data-form="watch">${field('ticker','Ticker','text','required')}${opt('act','Action',ACT)}${field('buyAt','Buy at $','number','step="any" min="0"')}${field('sellAt','Sell at $','number','step="any" min="0"')}${field('priority','Priority','number','step="1" min="1"')}${field('target','Portfolio %','number','step="any" min="0" max="100"')}${opt('ceo','CEO',RATE)}${opt('cro','CRO',RATE)}<button class="chip on">Save</button></form></div>
+    <h2>Watchlist</h2><div class="panel">${table(['Priority','Stock','Price','Action','Buy at','Sell at','Alert','Portfolio %','CEO','CRO',''],list.map(w=>`<tr><td>${box(w,'priority','step="1" min="1"')}</td><td><b>${esc(w.ticker)}</b></td><td>${usd(w.now)}</td><td>${esc(w.act)}</td><td>${usd(w.buyAt)}</td><td>${usd(w.sellAt)}</td><td>${signal(w)}</td><td>${box(w,'target','step="any" min="0" max="100"')}</td><td>${esc(w.ceo)}</td><td>${esc(w.cro)}</td><td><button class="chip" data-edit="${esc(w.ticker)}">Edit</button> <button class="chip" data-unwatch="${esc(w.ticker)}">Remove</button></td></tr>`),'Nothing on the watchlist yet.')}
+    <p class="mut">Priority 1 is first in line. Alert shows Buy when the price is at or below "Buy at", and Sell when it is at or above "Sell at".${planned?` Portfolio % on the watchlist adds up to ${+planned.toFixed(2)}%.`:''}</p></div>`;
     return;
   }
-  main.innerHTML=head+perfHTML()+`<h2>Add a purchase</h2><div class="panel">${tradeForm('buy','Add purchase')}</div>
+  main.innerHTML=head+perfHTML()+`<h2>Add a purchase</h2><div class="panel">${tradeForm('buy','Add purchase')}<p class="mut">Cash available: ${usd(cash)}. A purchase uses cash first; anything above it counts as new money.</p></div>
   <h2>Current holdings · value ${usd(tot)} · unrealized ${gain(upl)}</h2><div class="panel">${table(['Stock','Shares','Average cost','Price','Value','Gain / loss $','Gain / loss %','% of portfolio',''],
-    h.map(x=>`<tr><td><b>${esc(x.t)}</b></td><td>${+x.sh.toFixed(4)}</td><td>${usd(x.cost/x.sh)}</td><td>${usd(x.now)}</td><td>${usd(x.value)}</td><td>${gain(x.pl)}</td><td>${gpct(x.pl==null?null:x.pl/x.cost)}</td><td>${x.value==null||!tot?'—':(x.value/tot*100).toFixed(1)+'%'}</td><td><button class="chip" data-sellit="${esc(x.t)}">Sell</button></td></tr>`),'No holdings yet.')}</div>
+    [...h.map(x=>`<tr><td><b>${esc(x.t)}</b></td><td>${+x.sh.toFixed(4)}</td><td>${usd(x.cost/x.sh)}</td><td>${usd(x.now)}</td><td>${usd(x.value)}</td><td>${gain(x.pl)}</td><td>${gpct(x.pl==null?null:x.pl/x.cost)}</td><td>${x.value==null||!tot?'—':(x.value/tot*100).toFixed(1)+'%'}</td><td><button class="chip" data-sellit="${esc(x.t)}">Sell</button></td></tr>`),...(cash>0?[`<tr><td><b>Cash</b></td><td></td><td></td><td></td><td>${usd(cash)}</td><td></td><td></td><td>${(cash/tot*100).toFixed(1)}%</td><td></td></tr>`]:[])],'No holdings yet.')}</div>
   <h2>Record a sale</h2><div class="panel">${tradeForm('sell','Record sale')}<p class="mut">Profit or loss uses your oldest shares first.</p></div>
   <h2>Sold · realized ${gain(rpl)}</h2><div class="panel">${table(['Stock','Sell date','Sold shares','Sell price','Cost','Profit / loss $','Profit / loss %'],
     [...PF.sells].sort((a,b)=>b.date.localeCompare(a.date)).map(x=>`<tr><td><b>${esc(x.ticker)}</b></td><td>${esc(x.date)}</td><td>${x.shares}</td><td>${usd(x.price)}</td><td>${usd(x.cost)}</td><td>${x.check==='OK'?gain(x.pl):`<span class="dn">${esc(x.check)}</span>`}</td><td>${gpct(x.plPct)}</td></tr>`),'No sales yet.')}</div>
   <p class="mut">Prices come from Google Finance and may be delayed. To correct or delete an entry, edit the row in your Google Sheet, then press Refresh.</p>`;
   drawPerf();
+}
+function taken(t,n){
+  const hit=n===''?null:PF.watch.find(w=>w.priority===+n&&w.ticker!==String(t).trim().toUpperCase());
+  if(hit)alert(`Priority ${+n} is already used by ${hit.ticker}. Pick a different number.`);
+  return!!hit;
 }
 async function save(body,form){
   const btn=form?.querySelector('button');if(btn)btn.disabled=true;
@@ -171,6 +188,7 @@ document.addEventListener('submit',e=>{
   const v=Object.fromEntries(new FormData(f));
   if(k==='connect'){if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(v.url.trim()))return connect('The link should start with https://script.google.com/ and end with /exec');
     store.set('conn',{url:v.url.trim(),key:v.key});PF=null;portfolio()}
+  else if(k==='watch'&&taken(v.ticker,v.priority))return;
   else save({action:k,...v},f);
 });
 
@@ -188,12 +206,17 @@ document.addEventListener('click',e=>{
   else if(d.refresh){PF=null;portfolio()}
   else if(d.forget){store.set('conn',null);PF=null;connect()}
   else if(d.sellit){const f=document.querySelector('form[data-form=sell]');f.ticker.value=d.sellit;f.scrollIntoView({block:'center'});f.shares.focus()}
-  else if(d.edit){const w=PF.watch.find(x=>x.ticker===d.edit),f=document.querySelector('form[data-form=watch]');['ticker','act','buyAt','sellAt','ceo','cro'].forEach(k=>f[k].value=w[k]??'');f.scrollIntoView({block:'center'})}
+  else if(d.edit){const w=PF.watch.find(x=>x.ticker===d.edit),f=document.querySelector('form[data-form=watch]');['ticker','act','buyAt','sellAt','priority','target','ceo','cro'].forEach(k=>f[k].value=w[k]??'');f.scrollIntoView({block:'center'})}
   else if(d.unwatch){if(confirm('Remove '+d.unwatch+' from the watchlist?'))save({action:'watch',ticker:d.unwatch,remove:true})}
 });
 document.addEventListener('change',e=>{
   const t=e.target,d=t.dataset;
-  if(d.f){if(t.tagName==='SELECT'){t.value?SC.f[d.f]={eq:t.value}:delete SC.f[d.f]}
+  if(d.wl){const w=PF.watch.find(x=>x.ticker===d.t),n=t.value;
+    if(!t.checkValidity()){t.reportValidity();t.value=w[d.wl]??'';return}
+    if(d.wl==='priority'&&taken(w.ticker,n)){t.value=w.priority??'';return}
+    main.querySelectorAll('.cellin').forEach(i=>i.disabled=true);
+    save({action:'watch',...Object.fromEntries(['ticker','act','buyAt','sellAt','priority','target','ceo','cro'].map(k=>[k,w[k]??''])),[d.wl]:n}).then(()=>main.querySelectorAll('.cellin').forEach(i=>i.disabled=false))}
+  else if(d.f){if(t.tagName==='SELECT'){t.value?SC.f[d.f]={eq:t.value}:delete SC.f[d.f]}
     else{const f=SC.f[d.f]||{};t.value===''?delete f[d.b]:f[d.b]=+t.value;f.min==null&&f.max==null?delete SC.f[d.f]:SC.f[d.f]=f}
     SC.page=0;store.set('screen',SC);results()}
   else if(d.ma){RS.ma=t.checked?[...RS.ma,d.ma]:RS.ma.filter(x=>x!==d.ma);store.set('ma',RS.ma);draw()}
@@ -204,7 +227,7 @@ document.addEventListener('change',e=>{
     store.set('research',RS.sel);research()}
 });
 
-document.head.insertAdjacentHTML('beforeend','<style>.pf{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}.pf label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:#b9c8d8}.pf input,.pf select{background:#0f1b2a;border:1px solid #2b4058;color:#fff;border-radius:6px;padding:6px 8px;color-scheme:dark;cursor:text}.pf input[type=url]{min-width:min(420px,70vw)}.pf button:disabled{opacity:.5}.stat{font-size:22px;font-weight:700;margin:4px 0}#pfsum{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}</style>');
+document.head.insertAdjacentHTML('beforeend','<style>.pf{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}.pf label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:#b9c8d8}.pf input,.pf select{background:#0f1b2a;border:1px solid #2b4058;color:#fff;border-radius:6px;padding:6px 8px;color-scheme:dark;cursor:text}.pf input[type=url]{min-width:min(420px,70vw)}.pf button:disabled{opacity:.5}.cellin{width:72px;background:#0f1b2a;border:1px solid #2b4058;color:#fff;border-radius:6px;padding:4px 6px;text-align:right}.stat{font-size:22px;font-weight:700;margin:4px 0}#pfsum{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}</style>');
 
 // ---------- Portfolio performance (tab 5) ----------
 const PP={tf:'YTD',mode:'actual',heat:'chg',cmp:store.get('pfcmp')||['VOO']};
@@ -230,17 +253,17 @@ async function drawPerf(){
 }
 function summary(){
   const h=holdings(),p=h.filter(x=>x.value!=null),val=p.reduce((a,x)=>a+x.value,0),cost=p.reduce((a,x)=>a+x.cost,0),
-    upl=val-cost,rpl=PF.sells.reduce((a,x)=>a+(x.pl||0),0),sold=PF.sells.reduce((a,x)=>a+(x.pl==null?0:x.cost),0);
+    cash=cashNow(),upl=val-cost,rpl=PF.sells.reduce((a,x)=>a+(x.pl||0),0),sold=PF.sells.reduce((a,x)=>a+(x.pl==null?0:x.cost),0);
   let dNow=0,dPrev=0;if(STK)h.forEach(x=>{const r=STK.by.get(dsym(x.t));if(r?.price&&r.chg!=null){dNow+=x.sh*r.price;dPrev+=x.sh*r.price/(1+r.chg)}});
   const box=(n,v,sub,tone)=>`<div class="panel"><small class="mut">${n}</small><div class="stat ${tone==null?'':cls(tone)}">${v}</div><small>${sub||'&nbsp;'}</small></div>`;
-  $id('pfsum').innerHTML=box('Current value',usd(p.length?val:null),'Cost '+usd(p.length?cost:null))
+  $id('pfsum').innerHTML=box('Current value',usd(p.length||cash?val+cash:null),`Holdings ${usd(val)} · Cash ${usd(cash)}`)
     +box('Unrealized gain / loss',usd(p.length?upl:null),cost?pct(upl/cost):'',p.length?upl:null)
     +box('Realized gain / loss',usd(rpl),sold?pct(rpl/sold)+' on shares sold':'No sales yet',rpl)
     +box('Total gain / loss',usd(p.length||PF.sells.length?upl+rpl:null),cost+sold?pct((upl+rpl)/(cost+sold)):'',upl+rpl)
     +box('Last trading day',usd(dPrev?dNow-dPrev:null),dPrev?pct(dNow/dPrev-1):'',dPrev?dNow-dPrev:null);
 }
 function heatmap(){
-  const el=$id('pfheat'),h=holdings(),tot=h.reduce((a,x)=>a+(x.value||0),0),[key,,max]=HEAT.find(x=>x[0]===PP.heat);
+  const el=$id('pfheat'),h=holdings(),tot=h.reduce((a,x)=>a+(x.value||0),cashNow()),[key,,max]=HEAT.find(x=>x[0]===PP.heat);
   el.innerHTML=h.length?[...h].sort((a,b)=>(b.value||0)-(a.value||0)).map(x=>{const r=STK?.by.get(dsym(x.t)),v=key==='gain'?(x.pl==null?null:x.pl/x.cost):r?.[key]??null;
     return`<button class="tile" data-go="${r?esc(r.s):''}" style="background:${color(v,max)}"><b>${esc(x.t)}</b><span class="p">${pct(v)}</span><small>${usd(x.value)}</small><small>${x.value!=null&&tot?(x.value/tot*100).toFixed(1)+'% of portfolio':''}</small></button>`}).join(''):'<p class="mut">No holdings yet.</p>';
 }
