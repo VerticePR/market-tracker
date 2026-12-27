@@ -112,7 +112,7 @@ function info(){
 }
 
 let PF=null,PFV='hold';
-const ACT=['','Buy at $','Buy','Hold','Sell','Sell at $'],RATE=['','Buy-Full Position','Buy-Moderate','Buy-Starter','Hold-Watchlist','Sell-Starter','Sell-Moderate','Sell-Full Position','Pass'];
+const ACT=['','Buy at $','Buy','Hold','Sell','Sell at $','Pass'],RATE=['','Buy-Full Position','Buy-Moderate','Buy-Starter','Hold-Watchlist','Sell-Starter','Sell-Moderate','Sell-Full Position','Pass'];
 const usd=v=>v==null?'—':(v<0?'-$':'$')+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const gain=v=>`<span class="${cls(v)}">${usd(v)}</span>`,gpct=v=>`<span class="${cls(v)}">${pct(v)}</span>`;
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
