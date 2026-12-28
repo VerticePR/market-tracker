@@ -51,7 +51,7 @@ function results(){
   const cols=[...new Set([...COLS,...act.map(a=>a[0]).filter(x=>FT.get(x)[2]!=='t')])];
   const pages=Math.max(1,Math.ceil(rows.length/100));SC.page=Math.min(SC.page,pages-1);
   $id('count').textContent=`${rows.length} matches · ${act.length} filter(s)`;
-  $id('res').innerHTML=rows.length?`<table><tr><th data-ssort="s">Stock</th>${cols.map(c=>`<th data-ssort="${c}">${FT.get(c)[1].replace(' %','').replace(' $','').replace(' ($B)','')}${ast(c)}</th>`).join('')}</tr>${rows.slice(SC.page*100,SC.page*100+100).map(r=>`<tr class="go" data-go="${r.s}"><td><b>${r.s}</b> <span class="mut">${esc((r.n||'').slice(0,28))}</span></td>${cols.map(c=>`<td>${sf(r,c)}</td>`).join('')}</tr>`).join('')}</table>
+  $id('res').innerHTML=rows.length?`<table><tr><th data-ssort="s">Stock</th>${cols.map(c=>`<th data-ssort="${c}">${FT.get(c)[1].replace(' %','').replace(' $','').replace(/ \((M|M shares|\$B)\)/,'')}${ast(c)}</th>`).join('')}</tr>${rows.slice(SC.page*100,SC.page*100+100).map(r=>`<tr class="go" data-go="${r.s}"><td><b>${r.s}</b> <span class="mut">${esc((r.n||'').slice(0,28))}</span></td>${cols.map(c=>`<td>${sf(r,c)}</td>`).join('')}</tr>`).join('')}</table>
     <div class="row" style="margin-top:10px"><button class="chip" data-page="-1">‹ Previous</button><span class="mut">Page ${SC.page+1} of ${pages}</span><button class="chip" data-page="1">Next ›</button></div>`:'No stocks match these filters.';
 }
 
@@ -119,7 +119,7 @@ async function draw(){
 }
 function info(){
   const rs=RS.sel.map(s=>STK.by.get(s));
-  $id('rinfo').innerHTML=rs.length?Object.entries(FIELDS).map(([g,fs])=>`<h2>${g}</h2><div class="panel"><table><tr><th></th>${rs.map(r=>`<th>${r.s}</th>`).join('')}</tr>${fs.map(([k,n])=>`<tr><td>${n.replace(' (M shares)','').replace(' ($B)','')}${ast(k)}</td>${rs.map(r=>`<td>${sf(r,k)}</td>`).join('')}</tr>`).join('')}</table></div>`).join('')+`<p class="mut">${NA}</p>`:'';
+  $id('rinfo').innerHTML=rs.length?Object.entries(FIELDS).map(([g,fs])=>`<h2>${g}</h2><div class="panel"><table><tr><th></th>${rs.map(r=>`<th>${r.s}</th>`).join('')}</tr>${fs.map(([k,n])=>`<tr><td>${n.replace(/ \((M|M shares|\$B)\)/,'')}${ast(k)}</td>${rs.map(r=>`<td>${sf(r,k)}</td>`).join('')}</tr>`).join('')}</table></div>`).join('')+`<p class="mut">${NA}</p>`:'';
 }
 
 let PF=null,PFV='hold';
