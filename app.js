@@ -110,8 +110,8 @@ async function graph(){
 
 function val(s,k){ // live value first, hand-entered value as fallback
   if(s[0]==='^'&&k==='r5')return{v:null}; // VIX and yields are levels, not investments
-  const q=Q[s]||{};if(q[k]!=null)return{v:k==='er'?q[k]/100:q[k]};
-  const m=MAN[s]?.[k];return m!=null?{v:k==='er'?m/100:m,man:MAN[s].asof}:{v:null};
+  const q=Q[s]||{};if(q[k]!=null&&!MAN[s]?.override?.includes(k))return{v:k==='er'?q[k]/100:q[k]};
+  const m=MAN[s]?.[k];if(MAN[s]?.override?.includes(k))return{v:m,man:MAN[s].asof+' · '+MAN[s].source};return m!=null?{v:k==='er'?m/100:m,man:MAN[s].asof}:{v:null};
 }
 function fmt(s,k){const{v,man}=val(s,k);let t=v==null?'—':k==='price'||k==='post'?(s[0]==='^'?'':'$')+v.toFixed(2):k==='chg'||k==='r5'?pct(v,k==='r5'?1:2):k==='er'?(v*100).toFixed(2)+'%':v.toFixed(2);
   return`<span class="${k==='chg'||k==='r5'?cls(v):''}">${t}</span>${man?`<sup title="Entered by hand, as of ${man}">†</sup>`:''}`}
@@ -131,7 +131,7 @@ function detail(){
       return`<div class="bar"><div><b>${s.replace('^','')}</b> <span class="mut">${esc(nameOf(s))}</span></div><div class="track"><span style="left:${a}%;width:${Math.max(w,.4)}%;background:${signed?(x>=0?'#1f9d5c':'#d64550'):'#338ced'}"></span></div><div style="text-align:right">${fmt(s,k)}</div></div>`}).join('')
       +(rows.length>have.length?`<p class="mut">Not available: ${rows.filter(s=>!have.includes(s)).join(', ').replace(/\^/g,'')}</p>`:'');
   }
-  v.innerHTML=head+`<div class="panel">${rows.length?body:'Select at least one item above.'}</div><p class="mut">† entered by hand from your reviewed spreadsheet (date shown on hover). — = not available from the free source.</p>`;
+  v.innerHTML=head+`<div class="panel">${rows.length?body:'Select at least one item above.'}</div><p class="mut">† entered by hand (date, and source if not your reviewed spreadsheet, shown on hover). — = not available from the free source.</p>`;
 }
 
 function glossary(){

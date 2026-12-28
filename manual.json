@@ -284,5 +284,13 @@
   "fpe": null,
   "peg": null,
   "asof": "2026-11-13"
+ },
+ "VWO": {
+  "pe": 16.2,
+  "asof": "2026-09-30",
+  "source": "Vanguard fact sheet",
+  "override": [
+   "pe"
+  ]
  }
 }

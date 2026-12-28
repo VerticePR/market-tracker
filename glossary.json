@@ -302,8 +302,8 @@
  {
   "t": "PEG Ratio",
   "c": "Valuation",
-  "d": "P/E divided by the expected earnings growth rate.",
-  "w": ""
+  "d": "P/E divided by the expected earnings growth rate. * On this site, PEG for individual stocks is an estimate, not a figure copied from a website. Formula: PEG* = P/E (last 12 months) ÷ expected EPS growth next year (in %). Example: P/E 38.49 ÷ 12.35 = 3.12.",
+  "w": "Lower means you pay less for each point of expected growth. It uses one year of growth, so it can differ a lot from published PEGs (many use 5 years), and a rebound year with unusually high growth can make a stock look very cheap. Shown as — when P/E or expected growth is missing, zero or negative."
  },
  {
   "t": "Premium / Discount",
