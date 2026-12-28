@@ -149,7 +149,7 @@ function connect(msg){
 }
 function holdings(){
   const m=new Map();
-  PF.buys.filter(b=>b.left>1e-9).forEach(b=>{const h=m.get(b.ticker)||{t:b.ticker,sh:0,cost:0,now:b.now};h.sh+=b.left;h.cost+=b.left*b.price;m.set(b.ticker,h)});
+  PF.buys.filter(b=>b.left>1e-9).forEach(b=>{const h=m.get(b.ticker)||{t:b.ticker,sh:0,cost:0,now:b.now,day:b.day??null};h.sh+=b.left;h.cost+=b.left*b.price;m.set(b.ticker,h)});
   return[...m.values()].map(h=>({...h,value:h.now==null?null:h.sh*h.now,pl:h.now==null?null:h.sh*h.now-h.cost}));
 }
 // Sale money goes to cash; a purchase uses cash first and any extra counts as new money.
@@ -250,7 +250,7 @@ document.head.insertAdjacentHTML('beforeend','<style>.pf{display:flex;flex-wrap:
 // ---------- Portfolio performance (tab 5) ----------
 const PP={tf:'YTD',mode:'actual',heat:'chg',cmp:store.get('pfcmp')||['VOO']};
 const PTF=[['AH','After hours'],['1D','Daily'],['1W','Weekly'],['YTD','YTD'],['1Y','1 Year'],['5Y','5 Years'],['10Y','10 Years']];
-const HEAT=[['ahchg','After hours',.02],['chg','Last day',.03],['perf_w','1 week',.06],['perf_ytd','YTD',.25],['perf_y','1 year',.35],['gain','Since bought',.35]];
+const HEAT=[['chg','Daily',.03],['ahchg','After hours',.02],['perf_w','1 week',.06],['perf_ytd','YTD',.25],['perf_y','1 year',.35],['gain','Since bought',.35]];
 const dsym=t=>{const s=String(t).toUpperCase().replace(/^[A-Z]+:/,'');return STK.by.has(s)?s:s.replace('.','-')};
 const day10=t=>t.slice(0,10);
 function perfHTML(){
@@ -269,25 +269,28 @@ async function drawPerf(){
   $id('pfsyms').innerHTML=STK.rows.map(r=>`<option value="${r.s}">${esc(r.n||'')}</option>`).join('');
   chart();
 }
+// today's move from the sheet (Google Finance); until Code.gs is updated, the evening run's figure
+const daily=x=>x.day??STK?.by.get(dsym(x.t))?.chg??null;
 function summary(){
   const h=holdings(),p=h.filter(x=>x.value!=null),val=p.reduce((a,x)=>a+x.value,0),cost=p.reduce((a,x)=>a+x.cost,0),
     cash=cashNow(),upl=val-cost,rpl=PF.sells.reduce((a,x)=>a+(x.pl||0),0),sold=PF.sells.reduce((a,x)=>a+(x.pl==null?0:x.cost),0);
-  let dNow=0,dPrev=0;if(STK)h.forEach(x=>{const r=STK.by.get(dsym(x.t));if(r?.price&&r.chg!=null){dNow+=x.sh*r.price;dPrev+=x.sh*r.price/(1+r.chg)}});
+  let dNow=0,dPrev=0;h.forEach(x=>{const m=daily(x),price=x.day!=null&&x.now!=null?x.now:STK?.by.get(dsym(x.t))?.price;if(price&&m!=null){dNow+=x.sh*price;dPrev+=x.sh*price/(1+m)}});
   const box=(n,v,sub,tone)=>`<div class="panel"><small class="mut">${n}</small><div class="stat ${tone==null?'':cls(tone)}">${v}</div><small>${sub||'&nbsp;'}</small></div>`;
   $id('pfsum').innerHTML=box('Current value',usd(p.length||cash?val+cash:null),`Holdings ${usd(val)} · Cash ${usd(cash)}`)
     +box('Unrealized gain / loss',usd(p.length?upl:null),cost?pct(upl/cost):'',p.length?upl:null)
     +box('Realized gain / loss',usd(rpl),sold?pct(rpl/sold)+' on shares sold':'No sales yet',rpl)
     +box('Total gain / loss',usd(p.length||PF.sells.length?upl+rpl:null),cost+sold?pct((upl+rpl)/(cost+sold)):'',upl+rpl)
-    +box('Last trading day',usd(dPrev?dNow-dPrev:null),dPrev?pct(dNow/dPrev-1):'',dPrev?dNow-dPrev:null);
+    +box('Daily change',usd(dPrev?dNow-dPrev:null),dPrev?pct(dNow/dPrev-1):'',dPrev?dNow-dPrev:null);
 }
 function heatmap(){
   const el=$id('pfheat'),h=holdings(),tot=h.reduce((a,x)=>a+(x.value||0),cashNow()),[key,,max]=HEAT.find(x=>x[0]===PP.heat);
-  el.innerHTML=h.length?[...h].sort((a,b)=>(b.value||0)-(a.value||0)).map(x=>{const r=STK?.by.get(dsym(x.t)),v=key==='gain'?(x.pl==null?null:x.pl/x.cost):r?.[key]??null;
+  el.innerHTML=h.length?[...h].sort((a,b)=>(b.value||0)-(a.value||0)).map(x=>{const r=STK?.by.get(dsym(x.t)),v=key==='gain'?(x.pl==null?null:x.pl/x.cost):key==='chg'?daily(x):r?.[key]??null;
     return`<button class="tile" data-go="${r?esc(r.s):''}" style="background:${color(v,max)}"><b>${esc(x.t)}</b><span class="p">${pct(v)}</span><small>${key==='ahchg'&&r?.ah!=null?'After hours '+usd(r.ah):usd(x.value)}</small><small>${x.value!=null&&tot?(x.value/tot*100).toFixed(1)+'% of portfolio':''}</small></button>`}).join(''):'<p class="mut">No holdings yet.</p>';
   // dollar effect of the after-hours moves across the holdings
   let move=0,base=0,day='';
   h.forEach(x=>{const r=STK?.by.get(dsym(x.t));if(r?.ah!=null&&r.price){move+=x.sh*(r.ah-r.price);base+=x.sh*r.price;if(r.date>day)day=r.date}});
-  $id('pfahnote').innerHTML=key!=='ahchg'||!h.length?'':(base?`After the ${esc(day)} close, your holdings with after-hours trades moved ${gain(move)} (${gpct(move/base)}). `:'No after-hours prices for these holdings. ')+'Stock after-hours prices update with the evening run, so during the day this shows the previous session.';
+  const stale=h.filter(x=>x.day==null).map(x=>x.t);
+  $id('pfahnote').innerHTML=key==='chg'&&h.length?(stale.length?`<span class="dn">Not live yet, showing the last evening run: ${esc(stale.join(', '))}. Press Refresh; if it stays, update Code.gs.</span>`:"Today's move from Google Finance, delayed up to 20 minutes. Press Refresh for the latest."):key!=='ahchg'||!h.length?'':(base?`After the ${esc(day)} close, your holdings with after-hours trades moved ${gain(move)} (${gpct(move/base)}). `:'No after-hours prices for these holdings. ')+'Stock after-hours prices update with the evening run, so during the day this shows the previous session.';
 }
 // price points for one symbol and period; Daily starts from the previous close
 const pfSlice=(h,tf)=>rslice(h,tf).map(x=>[x[0],x[1]]);
