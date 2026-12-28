@@ -61,6 +61,8 @@ const RTF=['1D','1W','1M','YTD','1Y','5Y','10Y','All'],SH={};
 function shist(s){return SH[s]||(SH[s]=fetch('stocks/h/'+s.replace('^','_')+'.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null))}
 function rslice(h,tf){
   if(!h)return[];
+  // after hours: the regular close, then the 30-minute prices that followed it
+  if(tf==='AH'){const last=h.a&&h.d[h.d.length-1];return last?[[last[0]+' 15:59',last[1]],...h.a.filter(x=>x[0].startsWith(last[0]))]:[]}
   if(tf==='1D'){const day=h.i.length&&h.i[h.i.length-1][0].slice(0,10);const p=h.i.filter(x=>x[0].startsWith(day));
     const prev=h.d.filter(x=>x[0]<day).pop(),last=h.d.find(x=>x[0]===day);
     if(p.length&&prev){p.unshift([day+' 00:00',prev[1]]);if(last)p.push([day+' 23:59',last[1]])}return p}
@@ -247,13 +249,13 @@ document.head.insertAdjacentHTML('beforeend','<style>.pf{display:flex;flex-wrap:
 
 // ---------- Portfolio performance (tab 5) ----------
 const PP={tf:'YTD',mode:'actual',heat:'chg',cmp:store.get('pfcmp')||['VOO']};
-const PTF=[['1D','Daily'],['1W','Weekly'],['YTD','YTD'],['1Y','1 Year'],['5Y','5 Years'],['10Y','10 Years']];
-const HEAT=[['chg','Last day',.03],['perf_w','1 week',.06],['perf_ytd','YTD',.25],['perf_y','1 year',.35],['gain','Since bought',.35]];
+const PTF=[['AH','After hours'],['1D','Daily'],['1W','Weekly'],['YTD','YTD'],['1Y','1 Year'],['5Y','5 Years'],['10Y','10 Years']];
+const HEAT=[['ahchg','After hours',.02],['chg','Last day',.03],['perf_w','1 week',.06],['perf_ytd','YTD',.25],['perf_y','1 year',.35],['gain','Since bought',.35]];
 const dsym=t=>{const s=String(t).toUpperCase().replace(/^[A-Z]+:/,'');return STK.by.has(s)?s:s.replace('.','-')};
 const day10=t=>t.slice(0,10);
 function perfHTML(){
   return`<h2>Overall performance</h2><div id="pfsum" class="grid"></div>
-  <h2>Holdings heat map</h2><div class="row"><div class="seg">${HEAT.map(([k,n])=>`<button data-pfheat="${k}" class="${PP.heat===k?'on':''}">${n}</button>`).join('')}</div></div><div id="pfheat" class="grid"></div>
+  <h2>Holdings heat map</h2><div class="row"><div class="seg">${HEAT.map(([k,n])=>`<button data-pfheat="${k}" class="${PP.heat===k?'on':''}">${n}</button>`).join('')}</div></div><div id="pfheat" class="grid"></div><p id="pfahnote" class="mut"></p>
   <h2>Performance graph</h2><div class="row"><div class="seg">${PTF.map(([k,n])=>`<button data-pftf="${k}" class="${PP.tf===k?'on':''}">${n}</button>`).join('')}</div>
   <div class="seg"><button data-pfmode="actual" class="${PP.mode==='actual'?'on':''}">My actual results</button><button data-pfmode="whatif" class="${PP.mode==='whatif'?'on':''}">Today's holdings, full period</button></div></div>
   <div class="row"><input type="search" id="pfq" list="pfsyms" placeholder="Compare with a stock or ETF (max 4)"><datalist id="pfsyms"></datalist>${PP.cmp.map(s=>`<button class="chip on" data-pfrm="${esc(s)}" title="Remove">${esc(s)} ✕</button>`).join('')}</div>
@@ -281,7 +283,11 @@ function summary(){
 function heatmap(){
   const el=$id('pfheat'),h=holdings(),tot=h.reduce((a,x)=>a+(x.value||0),cashNow()),[key,,max]=HEAT.find(x=>x[0]===PP.heat);
   el.innerHTML=h.length?[...h].sort((a,b)=>(b.value||0)-(a.value||0)).map(x=>{const r=STK?.by.get(dsym(x.t)),v=key==='gain'?(x.pl==null?null:x.pl/x.cost):r?.[key]??null;
-    return`<button class="tile" data-go="${r?esc(r.s):''}" style="background:${color(v,max)}"><b>${esc(x.t)}</b><span class="p">${pct(v)}</span><small>${usd(x.value)}</small><small>${x.value!=null&&tot?(x.value/tot*100).toFixed(1)+'% of portfolio':''}</small></button>`}).join(''):'<p class="mut">No holdings yet.</p>';
+    return`<button class="tile" data-go="${r?esc(r.s):''}" style="background:${color(v,max)}"><b>${esc(x.t)}</b><span class="p">${pct(v)}</span><small>${key==='ahchg'&&r?.ah!=null?'After hours '+usd(r.ah):usd(x.value)}</small><small>${x.value!=null&&tot?(x.value/tot*100).toFixed(1)+'% of portfolio':''}</small></button>`}).join(''):'<p class="mut">No holdings yet.</p>';
+  // dollar effect of the after-hours moves across the holdings
+  let move=0,base=0,day='';
+  h.forEach(x=>{const r=STK?.by.get(dsym(x.t));if(r?.ah!=null&&r.price){move+=x.sh*(r.ah-r.price);base+=x.sh*r.price;if(r.date>day)day=r.date}});
+  $id('pfahnote').innerHTML=key!=='ahchg'||!h.length?'':(base?`After the ${esc(day)} close, your holdings with after-hours trades moved ${gain(move)} (${gpct(move/base)}). `:'No after-hours prices for these holdings. ')+'Stock after-hours prices update with the evening run, so during the day this shows the previous session.';
 }
 // price points for one symbol and period; Daily starts from the previous close
 const pfSlice=(h,tf)=>rslice(h,tf).map(x=>[x[0],x[1]]);
@@ -308,7 +314,7 @@ async function chart(){
   const el=$id('pfchart');if(!el||tab!=='portfolio'||tf!==PP.tf||mode!==PP.mode||cmp.join()!==PP.cmp.join()||data!==PF)return;
   const missing=need.filter(s=>!got.get(s)?.length);
   const times=[...new Set(need.flatMap(s=>got.get(s).map(x=>x[0])))].sort();
-  if(times.length<2){el.innerHTML=`<p class="mut">No price history to show yet.${missing.length?' Not in the site data: '+esc(missing.join(', '))+'.':''}</p>`;return}
+  if(times.length<2){el.innerHTML=`<p class="mut">No price history to show yet.${tf==='AH'?' After-hours points appear after the next evening run, when the market traded after hours.':''}${missing.length&&tf!=='AH'?' Not in the site data: '+esc(missing.join(', '))+'.':''}</p>`;return}
   // line every symbol up on the same dates, carrying the last price forward
   const align=s=>{const m=new Map(got.get(s));let last=null;return times.map(t=>(last=m.get(t)??last))};
   const px=Object.fromEntries(mine.filter(s=>got.get(s).length).map(s=>[s,align(s)]));
@@ -324,20 +330,21 @@ async function chart(){
   const X=i=>L+(W-L-R)*i/n,Y=y=>T+(H-T-B)*(hi-y)/(hi-lo);
   const r=(hi-lo)/5,mg=10**Math.floor(Math.log10(r)),step=[1,2,5,10].map(x=>x*mg).find(x=>x>=r);
   let g='';for(let y=Math.ceil(lo/step)*step;y<=hi;y+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(y)}" y2="${Y(y)}" stroke="${Math.abs(y)<1e-9?'#5b7088':'#22344a'}"/><text x="${L-6}" y="${Y(y)+4}" text-anchor="end">${(y*100).toFixed(step<.01?1:0)}%</text>`;
-  const lab=t=>tf==='1D'?(t.endsWith('00:00')?'prev':t.endsWith('23:59')?'close':t.slice(11)):tf==='5Y'||tf==='10Y'?t.slice(0,7):t.slice(5,10);
+  const lab=t=>tf==='AH'?(t.endsWith('15:59')?'close':t.slice(11)):tf==='1D'?(t.endsWith('00:00')?'prev':t.endsWith('23:59')?'close':t.slice(11)):tf==='5Y'||tf==='10Y'?t.slice(0,7):t.slice(5,10);
   for(let k=0,N=W<600?3:6;k<N;k++){const i=Math.round(n*k/(N-1));g+=`<text x="${X(i)}" y="${H-8}" text-anchor="${k===0?'start':k===N-1?'end':'middle'}">${lab(T2[i])}</text>`}
   g+=lines.map(l=>`<polyline fill="none" stroke="${l.c}" stroke-width="${l.w}" points="${l.v.map((v,i)=>v==null?null:X(i).toFixed(1)+','+Y(v).toFixed(1)).filter(Boolean).join(' ')}"/>`).join('');
   const first=trades.map(t=>t.d).sort()[0],period=PTF.find(x=>x[0]===tf)[1].toLowerCase();
-  const short=mode==='actual'&&has&&tf!=='1D'&&tf!=='1W'&&from>0;
+  const short=mode==='actual'&&has&&!['AH','1D','1W'].includes(tf)&&from>0;
   el.innerHTML=`<svg width="${W}" height="${H}">${g}<line id="pfcross" y1="${T}" y2="${H-B}" stroke="#8fa3b8" visibility="hidden"/></svg>
   <div class="legend">${lines.map(l=>`<span><i style="border-color:${l.c}"></i>${esc(l.name)} <b class="${cls(l.v.at(-1))}">${pct(l.v.at(-1))}</b></span>`).join('')}</div>
   ${short?`<p class="mut">Your first purchase was ${esc(first)}, so every line starts there, not at the start of the ${period} period.</p>`:''}
   ${mode==='whatif'?'<p class="mut"><b>What-if view:</b> it assumes you held today\'s shares for the whole period. It is not what you actually earned. Younger stocks join when their price history starts.</p>':''}
-  ${missing.length?`<p class="dn">Left out, not in the site data: ${esc(missing.join(', '))}. Add to extra_tickers.txt.</p>`:''}
+  ${tf==='AH'?'<p class="mut">30-minute prices after the regular close, measured from that close. Updated by the evening run.</p>':''}
+    ${missing.length?`<p class="dn">Left out, not in the site data: ${esc(missing.join(', '))}. Add to extra_tickers.txt.</p>`:''}
   <p class="mut">Percent change, without dividends. Money you add or take out is not counted as gain or loss. Prices are from the last evening run (${new Date(STK.updated).toLocaleDateString()}). After a stock split, update shares and price in your sheet.</p>`;
   const svg=el.querySelector('svg'),cross=$id('pfcross');
   svg.onmousemove=e=>{const i=Math.max(0,Math.min(n,Math.round((e.offsetX-L)/(W-L-R)*n)));cross.setAttribute('x1',X(i));cross.setAttribute('x2',X(i));cross.setAttribute('visibility','visible');
-    tip.innerHTML=`<b>${T2[i].endsWith('00:00')?day10(T2[i])+' close':T2[i]}</b><br>`+lines.map(l=>`<span style="color:${l.c}">■</span> ${esc(l.name)} ${pct(l.v[i])}`).join('<br>');tip.hidden=false;tip.style.left=Math.min(e.clientX+14,innerWidth-170)+'px';tip.style.top=Math.min(e.clientY+14,innerHeight-tip.offsetHeight-8)+'px'};
+    tip.innerHTML=`<b>${T2[i].endsWith('00:00')||T2[i].endsWith('15:59')?day10(T2[i])+' close':T2[i]}</b><br>`+lines.map(l=>`<span style="color:${l.c}">■</span> ${esc(l.name)} ${pct(l.v[i])}`).join('<br>');tip.hidden=false;tip.style.left=Math.min(e.clientX+14,innerWidth-170)+'px';tip.style.top=Math.min(e.clientY+14,innerHeight-tip.offsetHeight-8)+'px'};
   svg.onmouseleave=()=>{tip.hidden=true;cross.setAttribute('visibility','hidden')};
 }
 const pfRedraw=()=>{const y=scrollY;drawPF();scrollTo(0,y)};

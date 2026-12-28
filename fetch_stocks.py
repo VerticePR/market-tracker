@@ -124,7 +124,7 @@ def technicals(sym, df, intra):
     weekly = full.resample('W-FRI').last().dropna(subset=['c'])
     weekly = weekly[weekly.index > day - pd.DateOffset(years=10, weeks=1)]
     monthly = full.resample('ME').last().dropna(subset=['c'])
-    h = {'d': rows(full[full.index > day - pd.DateOffset(years=1, weeks=1)]), 'w': rows(weekly), 'm': rows(monthly), 'i': []}
+    h = {'d': rows(full[full.index > day - pd.DateOffset(years=1, weeks=1)]), 'w': rows(weekly), 'm': rows(monthly), 'i': [], 'a': []}
     for k in ('w', 'm'):
         if h[k]: h[k][-1][0] = r['date']              # never label a point with a future date
     if intra is not None and not intra.empty:
@@ -134,6 +134,7 @@ def technicals(sym, df, intra):
             reg = x.between_time('09:30', '15:59')
             h['i'] = [[t.strftime('%Y-%m-%d %H:%M'), num(v, 2)] for t, v in reg['Close'].items()]
             after = x[(x.index.strftime('%Y-%m-%d') == r['date'])].between_time('16:00', '20:00')
+            h['a'] = [[t.strftime('%Y-%m-%d %H:%M'), num(v, 2)] for t, v in after['Close'].items()]
             if not after.empty:
                 r['ah'] = num(after['Close'].iloc[-1], 2)
                 r['ahchg'] = num(after['Close'].iloc[-1] / last - 1)
