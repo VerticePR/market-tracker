@@ -1,5 +1,5 @@
 'use strict';
-const TABS=[['world','1 · Stock Market'],['sectors','2 · Sector Tracker'],['screener','3 · Screener'],['research','4 · Research'],['portfolio','5 · Vertice Portfolio'],['glossary','6 · Glossary']];
+const TABS=[['world','1 · Stock Market'],['sectors','2 · Sector Tracker'],['news','3 · News'],['portfolio','4 · Vertice Portfolio'],['screener','5 · Screener'],['research','6 · Research'],['glossary','7 · Glossary']];
 const TF=['1D','1W','1M','YTD','1Y','5Y','10Y','All'];
 const COLORS=['#338ced','#e76624','#00a888','#d28e05','#e24d8b','#0aac23','#9887ef','#eb6263'];
 const METRICS=[['price','Price'],['chg','Day %'],['post','After hours'],['pe','P/E (TTM)'],['fpe','Forward P/E'],['peg','PEG'],['er','Expense ratio'],['r5','5-yr total return']];
@@ -49,6 +49,7 @@ function slice(h,tf){
 function render(){
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
   tip.hidden=true;
+  if(tab==='news')return news();
   if(tab==='glossary')return glossary();
   if(tab==='screener')return screener();
   if(tab==='research')return research();
@@ -146,6 +147,17 @@ function glossary(){
     document.getElementById('gl').innerHTML=hit.map(g=>`<div class="panel"><h3>${esc(g.t)}</h3><small class="mut">${esc(g.c)}</small><p>${esc(g.d)}</p>${g.w?`<p class="mut">${esc(g.w)}</p>`:''}</div>`).join('')||'<p>Not in the glossary yet.</p>';
     document.getElementById('gg').innerHTML=t?`<a target="_blank" rel="noopener" href="https://www.google.com/search?q=${encodeURIComponent(q.value.trim()+' investing definition')}">Search Google for “${esc(q.value.trim())}” ↗</a>`:''};
   q.oninput=draw;draw();
+}
+
+// ---------- news ----------
+async function news(){
+  if(!main.querySelector('#news'))main.innerHTML='<div id="news"><p class="mut">Loading headlines…</p></div>';
+  const n=await fetch('data/news.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
+  const box=document.getElementById('news');if(!box||tab!=='news')return;
+  if(!n){box.innerHTML='<p>No headlines yet. They arrive with the next data update.</p>';return}
+  const when=d=>d?new Date(d).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
+  const col=(title,list)=>`<div><h2>${title}</h2><div class="panel">${list.map(h=>/^https?:/.test(h.u)?`<div class="story"><a href="${esc(h.u)}" target="_blank" rel="noopener noreferrer">${esc(h.t)}</a><small class="mut">${esc(h.s)} · ${when(h.d)}</small></div>`:'').join('')||'<p class="mut">No headlines right now.</p>'}</div></div>`;
+  box.innerHTML=`<div class="news">${col('Economy',n.economy)}${col('Stock market',n.markets)}</div><p class="mut">Headlines open on the publisher's site; some articles may need a subscription. Checked ${when(n.updated)}.${n.failed.length?' Could not load: '+esc(n.failed.join(', '))+'.':''}</p>`;
 }
 
 // ---------- events ----------

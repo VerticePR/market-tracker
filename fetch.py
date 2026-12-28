@@ -2,6 +2,8 @@
 import json, math, os, datetime as dt
 from zoneinfo import ZoneInfo
 import yfinance as yf
+import re, html, urllib.request, xml.etree.ElementTree as ET
+from email.utils import parsedate_to_datetime
 
 cfg = json.load(open('site/config.json'))
 symbols = sorted({i['s'] for tab in cfg.values() for g in tab for i in g['items']})
@@ -66,6 +68,63 @@ def fetch(sym):
          'peg': num(info.get('trailingPegRatio')), 'er': er,
          'r5': total_return(daily, 5)}
     return q, hist
+
+# ---------- News headlines (title, link, source and date only) ----------
+FEEDS = [
+    ('economy', 'Federal Reserve', 'https://www.federalreserve.gov/feeds/press_all.xml', 8),
+    ('economy', 'BLS', 'https://www.bls.gov/feed/cpi.rss', 2),
+    ('economy', 'BLS', 'https://www.bls.gov/feed/empsit.rss', 2),
+    ('economy', 'BLS', 'https://www.bls.gov/feed/ppi.rss', 2),
+    ('markets', 'CNBC', 'https://www.cnbc.com/id/10000664/device/rss/rss.html', 10),
+    ('markets', 'MarketWatch', 'https://feeds.content.dowjones.io/public/rss/mw_bulletins', 10),
+    ('markets', 'MarketWatch', 'https://feeds.content.dowjones.io/public/rss/mw_topstories', 6),
+]
+SKIP = {'Enforcement Actions', 'Orders on Banking Applications'}   # routine Fed notices
+ATOM = '{http://www.w3.org/2005/Atom}'
+
+def headlines(src, url, limit):
+    req = urllib.request.Request(url, headers={'User-Agent':
+        'MarketTracker/1.0 (personal headline reader; https://verticepr.github.io/market-tracker/)'})
+    root = ET.fromstring(urllib.request.urlopen(req, timeout=20).read())
+    out = []
+    for it in root.iter():
+        if it.tag not in ('item', ATOM + 'entry'): continue
+        atom = it.tag != 'item'
+        ns = ATOM if atom else ''
+        title = html.unescape(re.sub(r'\s+', ' ', it.findtext(ns + 'title') or '')).strip()
+        if atom:
+            link = it.find(ATOM + 'link'); link = '' if link is None else link.get('href', '')
+        else:
+            link = it.findtext('link') or ''
+        link = link.strip()
+        if not title or not link.startswith(('https://', 'http://')): continue
+        if (it.findtext('category') or '').strip() in SKIP: continue
+        try:
+            when = (dt.datetime.fromisoformat(it.findtext(ATOM + 'published').strip()) if atom
+                    else parsedate_to_datetime(it.findtext('pubDate').strip()))
+            when = when.astimezone(dt.timezone.utc).isoformat()
+        except Exception:
+            when = ''
+        out.append({'t': title, 'u': link, 's': src, 'd': when})
+        if len(out) == limit: break
+    if not out: raise ValueError('no headlines')
+    return out
+
+def fetch_news():
+    news, failed, seen = {'economy': [], 'markets': []}, [], set()
+    for group, src, url, limit in FEEDS:
+        try:
+            for h in headlines(src, url, limit):
+                if h['t'].lower() not in seen:
+                    seen.add(h['t'].lower()); news[group].append(h)
+        except Exception as e:
+            failed.append(src); print('NEWS FAILED', url, e)
+    for v in news.values(): v.sort(key=lambda h: h['d'], reverse=True)
+    json.dump({'updated': dt.datetime.now(dt.timezone.utc).isoformat(),
+               'failed': sorted(set(failed)), **news}, open('site/data/news.json', 'w'))
+    print('news', {k: len(v) for k, v in news.items()}, 'failed', failed)
+
+fetch_news()
 
 quotes, failed = {}, []
 for s in symbols:
