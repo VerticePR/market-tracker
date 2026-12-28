@@ -9,8 +9,9 @@ const main=document.getElementById('main'),tip=document.getElementById('tip');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const file=s=>'data/'+s.replace('^','_')+'.json';
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-const pct=(v,d=2)=>v==null?'—':(v>0?'+':'')+(v*100).toFixed(d)+'%';
-const cls=v=>v==null?'mut':v>=0?'up':'dn';
+const pct=(v,d=2)=>{if(v==null)return'—';const t=(v*100).toFixed(d);return Number(t)===0?(0).toFixed(d)+'%':(v>0?'+':'')+t+'%'};
+const comma=v=>v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const cls=v=>v==null?'mut':v>=-.00005?'up':'dn';
 
 function state(){
   if(!S[tab]){const all=CFG[tab].flatMap(g=>g.items.map(i=>i.s));
@@ -27,7 +28,10 @@ const nameOf=s=>(items().find(i=>i.s===s)||{}).n||s;
 async function hist(s){if(!(s in HIST))HIST[s]=fetch(file(s)).then(r=>r.ok?r.json():null).catch(()=>null);return HIST[s]}
 function slice(h,tf){
   if(!h)return[];
-  if(tf==='1D')return h.i1.length?[[h.i1[0][0].slice(0,10)+' prev close',h.prev],...h.i1]:[];
+  if(tf==='1D'){if(!h.i1.length)return[];
+    // end on the day's latest daily price (the official close once the market shuts), as the heat map does
+    const day=h.i1[0][0].slice(0,10),last=h.d.find(x=>x[0]===day);
+    return[[day+' prev close',h.prev],...h.i1,...(last?[[day+' 23:59',last[1]]]:[])]}
   if(tf==='1W')return h.i5;
   const src=tf==='5Y'||tf==='10Y'?h.w:tf==='All'?h.m:h.d;
   if(tf==='All'||!src.length)return src;
@@ -72,11 +76,11 @@ async function heat(){
   else if(tf==='After hours')items().forEach(i=>{const q=Q[i.s];vals[i.s]=q?.post?q.post/q.price-1:null});
   else await Promise.all(items().map(async i=>{const p=slice(await hist(i.s),tf);young[i.s]=p.short;vals[i.s]=p.length>1?p[p.length-1][1]/p[0][1]-1:null}));
   const v=document.getElementById('view');if(!v||state().tf!==tf||state().view!=='heat')return;
-  v.innerHTML=CFG[tab].map(g=>`<h2>${esc(g.group)}</h2><div class="grid">${g.items.map(i=>`<button class="tile" data-open="${i.s}" style="background:${color(vals[i.s],max)}"><b>${i.s.replace('^','')}</b><small>${esc(i.n)}</small><span class="p">${pct(vals[i.s])}${young[i.s]?'*':''}</span><small>${tf==='After hours'&&Q[i.s]?.post?'$'+Q[i.s].post.toFixed(2):price(i.s)}</small></button>`).join('')}</div>`).join('')
+  v.innerHTML=CFG[tab].map(g=>`<h2>${esc(g.group)}</h2><div class="grid">${g.items.map(i=>`<button class="tile" data-open="${i.s}" style="background:${color(vals[i.s],max)}"><b>${i.s.replace('^','')}</b><small>${esc(i.n)}</small><span class="p">${pct(vals[i.s])}${young[i.s]?'*':''}</span><small>${tf==='After hours'&&Q[i.s]?.post?'$'+comma(Q[i.s].post):price(i.s)}</small></button>`).join('')}</div>`).join('')
   +(tf==='After hours'?'<p class="mut">Change from the regular-session close. A dash means no after-hours price at the last update.</p>':'')
   +'<p class="mut">Green = up, red = down; deeper color = bigger move. Click a tile to graph it. * = fund is younger than the period, shown since it started.</p>';
 }
-function price(s){const q=Q[s];if(!q)return'no data';return(s[0]==='^'?'':'$')+q.price.toFixed(2)+(s==='^TNX'?'%':'')}
+function price(s){const q=Q[s];if(!q)return'no data';return(s[0]==='^'?'':'$')+comma(q.price)+(s==='^TNX'?'%':'')}
 
 async function graph(){
   const st=state(),tf=st.tf,sel=[...st.sel];
@@ -92,7 +96,7 @@ async function graph(){
   const X=i=>L+(W-L-R)*i/n,Y=y=>T+(H-T-B)*(hi-y)/(hi-lo);
   const step=(()=>{const r=(hi-lo)/5,m=10**Math.floor(Math.log10(r));return[1,2,5,10].map(x=>x*m).find(x=>x>=r)})();
   let g='';for(let y=Math.ceil(lo/step)*step;y<=hi+1e-9;y+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(y)}" y2="${Y(y)}" stroke="${Math.abs(y)<1e-9?'#5b7088':'#22344a'}"/><text x="${L-6}" y="${Y(y)+4}" text-anchor="end">${(y*100).toFixed(step<.01?1:0)}%</text>`;
-  const lab=t=>tf==='1D'?(t.includes('prev')?'prev':t.slice(11)):tf==='1W'?t.slice(5,10):tf==='5Y'||tf==='10Y'||tf==='All'?t.slice(0,7):t.slice(5,10);
+  const lab=t=>tf==='1D'?(t.includes('prev')?'prev':t.endsWith('23:59')?'latest':t.slice(11)):tf==='1W'?t.slice(5,10):tf==='5Y'||tf==='10Y'||tf==='All'?t.slice(0,7):t.slice(5,10);
   const ticks=W<600?3:6;for(let k=0;k<ticks;k++){const i=Math.round(n*k/(ticks-1));g+=`<text x="${X(i)}" y="${H-8}" text-anchor="middle">${lab(times[i])}</text>`}
   g+=lines.map(l=>`<polyline fill="none" stroke="${l.c}" stroke-width="2" stroke-dasharray="${l.dash}" points="${l.v.map(([i,y])=>X(i).toFixed(1)+','+Y(y).toFixed(1)).join(' ')}"/>`).join('');
   if(lines.length<=8){let prevY=-99;[...lines].map(l=>({l,y:Y(l.v[l.v.length-1][1])})).sort((a,b)=>a.y-b.y).forEach(o=>{const y=Math.max(o.y+4,prevY+13);prevY=y;g+=`<text x="${W-R+6}" y="${y}">${o.l.s.replace('^','')}</text>`})}
@@ -103,7 +107,7 @@ async function graph(){
   const svg=document.getElementById('chart'),cross=document.getElementById('cross');
   svg.onmousemove=e=>{const i=Math.max(0,Math.min(n,Math.round((e.offsetX-L)/(W-L-R)*n)));
     cross.setAttribute('x1',X(i));cross.setAttribute('x2',X(i));cross.setAttribute('visibility','visible');
-    tip.innerHTML=`<b>${times[i]}</b><br>`+lines.filter(l=>l.map.has(i)).sort((a,b)=>b.map.get(i)-a.map.get(i)).map(l=>`<span style="color:${l.c}">■</span> ${l.s.replace('^','')} ${pct(l.map.get(i))}`).join('<br>');
+    tip.innerHTML=`<b>${times[i].replace('23:59','latest')}</b><br>`+lines.filter(l=>l.map.has(i)).sort((a,b)=>b.map.get(i)-a.map.get(i)).map(l=>`<span style="color:${l.c}">■</span> ${l.s.replace('^','')} ${pct(l.map.get(i))}`).join('<br>');
     tip.hidden=false;tip.style.left=Math.min(e.clientX+14,innerWidth-150)+'px';tip.style.top=Math.min(e.clientY+14,innerHeight-tip.offsetHeight-8)+'px'};
   svg.onmouseleave=()=>{tip.hidden=true;cross.setAttribute('visibility','hidden')};
 }
@@ -113,7 +117,7 @@ function val(s,k){ // live value first, hand-entered value as fallback
   const q=Q[s]||{};if(q[k]!=null&&!MAN[s]?.override?.includes(k))return{v:k==='er'?q[k]/100:q[k]};
   const m=MAN[s]?.[k];if(MAN[s]?.override?.includes(k))return{v:m,man:MAN[s].asof+' · '+MAN[s].source};return m!=null?{v:k==='er'?m/100:m,man:MAN[s].asof}:{v:null};
 }
-function fmt(s,k){const{v,man}=val(s,k);let t=v==null?'—':k==='price'||k==='post'?(s[0]==='^'?'':'$')+v.toFixed(2):k==='chg'||k==='r5'?pct(v,k==='r5'?1:2):k==='er'?(v*100).toFixed(2)+'%':v.toFixed(2);
+function fmt(s,k){const{v,man}=val(s,k);let t=v==null?'—':k==='price'||k==='post'?(s[0]==='^'?'':'$')+comma(v):k==='chg'||k==='r5'?pct(v,k==='r5'?1:2):k==='er'?(v*100).toFixed(2)+'%':v.toFixed(2);
   return`<span class="${k==='chg'||k==='r5'?cls(v):''}">${t}</span>${man?`<sup title="Entered by hand, as of ${man}">†</sup>`:''}`}
 function detail(){
   const st=state(),v=document.getElementById('view');

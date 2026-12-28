@@ -21,7 +21,7 @@ const NA='Not available from free data: Theme, Option (optionable), Chart patter
 const sv=(r,k)=>k==='upside'?(r.target&&r.price?r.target/r.price-1:null):r[k]??null;
 function sf(r,k){const v=sv(r,k),t=FT.get(k)?.[2];if(v==null)return'—';
   if(t==='p'){const signed=/^(perf|sma|wma|hi|lo|at|chg|ahchg|upside|eps|sales|divgr|dil|instrans)/.test(k);return signed?`<span class="${cls(v)}">${pct(v,1)}</span>`:(v*100).toFixed(1)+'%'}
-  if(t==='m')return'$'+v.toFixed(2);if(t==='b')return v>=1e12?'$'+(v/1e12).toFixed(2)+'T':'$'+(v/1e9).toFixed(2)+'B';
+  if(t==='m')return'$'+comma(v);if(t==='b')return v>=1e12?'$'+(v/1e12).toFixed(2)+'T':'$'+(v/1e9).toFixed(2)+'B';
   if(t==='v')return(v/1e6).toFixed(2)+'M';if(t==='n')return v.toFixed(2);return esc(String(v).replace(/_/g,' '))}
 const unit={p:.01,b:1e9,v:1e6};
 
@@ -101,11 +101,11 @@ async function draw(){
   const times=[...new Set(have.flatMap(d=>d.p.map(x=>x[0])))].sort(),n=times.length-1||1;
   const all=lines.flatMap(l=>[...l.m.values()].filter(v=>v!=null));let lo=Math.min(...all),hi=Math.max(...all);if(!single){lo=Math.min(lo,0);hi=Math.max(hi,0)}
   const pad=(hi-lo)*.05||1;lo-=single?pad:0;hi+=pad;
-  const W=Math.max(320,el.clientWidth-26),H=440,L=64,R=14,T=10,B=28;
+  const W=Math.max(320,el.clientWidth-26),H=440,L=have.some(d=>single&&d.p.some(x=>x[1]>=1e5))?80:64,R=14,T=10,B=28;
   const X=i=>L+(W-L-R)*i/n,Y=y=>T+(H-T-B)*(hi-y)/(hi-lo);
-  const f=v=>v==null?'—':single?'$'+v.toFixed(2):pct(v);
+  const f=v=>v==null?'—':single?'$'+comma(v):pct(v);
   const r=(hi-lo)/5,mg=10**Math.floor(Math.log10(r)),step=[1,2,5,10].map(x=>x*mg).find(x=>x>=r);
-  let g='';for(let y=Math.ceil(lo/step)*step;y<=hi;y+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(y)}" y2="${Y(y)}" stroke="#22344a"/><text x="${L-6}" y="${Y(y)+4}" text-anchor="end">${single?'$'+y.toFixed(step<1?2:0):(y*100).toFixed(step<.01?1:0)+'%'}</text>`;
+  let g='';for(let y=Math.ceil(lo/step)*step;y<=hi;y+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(y)}" y2="${Y(y)}" stroke="#22344a"/><text x="${L-6}" y="${Y(y)+4}" text-anchor="end">${single?'$'+y.toLocaleString('en-US',{minimumFractionDigits:step<1?2:0,maximumFractionDigits:step<1?2:0}):(y*100).toFixed(step<.01?1:0)+'%'}</text>`;
   const lab=t=>tf==='1D'?tm(t):tf==='5Y'||tf==='10Y'||tf==='All'?t.slice(0,7):t.slice(5,10);
   for(let k=0,N=W<600?3:6;k<N;k++){const i=Math.round(n*k/(N-1));g+=`<text x="${X(i)}" y="${H-8}" text-anchor="${k===0?'start':k===N-1?'end':'middle'}">${lab(times[i])}</text>`}
   g+=lines.map(l=>`<polyline fill="none" stroke="${l.c}" stroke-width="${l.w}" stroke-dasharray="${l.dash||''}" points="${times.map((t,i)=>l.m.get(t)==null?null:X(i).toFixed(1)+','+Y(l.m.get(t)).toFixed(1)).filter(Boolean).join(' ')}"/>`).join('');
