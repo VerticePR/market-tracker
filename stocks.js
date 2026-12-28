@@ -1,5 +1,5 @@
 'use strict';
-// Screener (tab 3), Research (tab 4), Vertice Portfolio (tab 5)
+// Vertice Portfolio (tab 4), Screener (tab 5), Research (tab 6)
 let STK=null,STKP=null;
 const $id=x=>document.getElementById(x);
 function loadStocks(){return STKP||(STKP=fetch('stocks/index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null).then(d=>{if(d){STK=d;d.rows.forEach(fixRow);STK.by=new Map(d.rows.map(r=>[r.s,r]))}else STKP=null;return d}))}
@@ -107,11 +107,11 @@ async function draw(){
   const X=i=>L+(W-L-R)*i/n,Y=y=>T+(H-T-B)*(hi-y)/(hi-lo);
   const f=v=>v==null?'—':single?'$'+comma(v):pct(v);
   const r=(hi-lo)/5,mg=10**Math.floor(Math.log10(r)),step=[1,2,5,10].map(x=>x*mg).find(x=>x>=r);
-  let g='';for(let y=Math.ceil(lo/step)*step;y<=hi;y+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(y)}" y2="${Y(y)}" stroke="#22344a"/><text x="${L-6}" y="${Y(y)+4}" text-anchor="end">${single?'$'+y.toLocaleString('en-US',{minimumFractionDigits:step<1?2:0,maximumFractionDigits:step<1?2:0}):(y*100).toFixed(step<.01?1:0)+'%'}</text>`;
+  let g='';for(let y=Math.ceil(lo/step)*step;y<=hi;y+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(y)}" y2="${Y(y)}" stroke="#222d3b"/><text x="${L-6}" y="${Y(y)+4}" text-anchor="end">${single?'$'+y.toLocaleString('en-US',{minimumFractionDigits:step<1?2:0,maximumFractionDigits:step<1?2:0}):(y*100).toFixed(step<.01?1:0)+'%'}</text>`;
   const lab=t=>tf==='1D'?tm(t):tf==='5Y'||tf==='10Y'||tf==='All'?t.slice(0,7):t.slice(5,10);
   for(let k=0,N=W<600?3:6;k<N;k++){const i=Math.round(n*k/(N-1));g+=`<text x="${X(i)}" y="${H-8}" text-anchor="${k===0?'start':k===N-1?'end':'middle'}">${lab(times[i])}</text>`}
   g+=lines.map(l=>`<polyline fill="none" stroke="${l.c}" stroke-width="${l.w}" stroke-dasharray="${l.dash||''}" points="${times.map((t,i)=>l.m.get(t)==null?null:X(i).toFixed(1)+','+Y(l.m.get(t)).toFixed(1)).filter(Boolean).join(' ')}"/>`).join('');
-  el.innerHTML=`<svg width="${W}" height="${H}">${g}<line id="cross" y1="${T}" y2="${H-B}" stroke="#8fa3b8" visibility="hidden"/></svg>
+  el.innerHTML=`<svg width="${W}" height="${H}">${g}<line id="cross" y1="${T}" y2="${H-B}" stroke="#93a1b3" visibility="hidden"/></svg>
   <div class="legend">${lines.map(l=>`<span><i style="border-color:${l.c};border-top-style:${l.dash?'dashed':'solid'}"></i>${l.name} <b>${f([...l.m.values()].pop())}</b></span>`).join('')}</div>
   <p class="mut">${tf==='1D'&&single?'Last trading session, starting from the previous close.':single?'Daily closing price (weekly points on 5Y and 10Y, monthly on All).':'Percent change from the start of the period. Averages shown are for '+main1.s+', the first one selected.'} Split-adjusted; dividends not included.${intraday?' Moving averages show on 1M and longer.':''}</p>`;
   const svg=el.querySelector('svg'),cross=$id('cross');
@@ -249,12 +249,12 @@ document.addEventListener('change',e=>{
     store.set('research',RS.sel);research()}
 });
 
-document.head.insertAdjacentHTML('beforeend','<style>.pf{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}.pf label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:#b9c8d8}.pf input,.pf select{background:#0f1b2a;border:1px solid #2b4058;color:#fff;border-radius:6px;padding:6px 8px;color-scheme:dark;cursor:text}.pf input[type=url]{min-width:min(420px,70vw)}.pf button:disabled{opacity:.5}.cellin{width:72px;background:#0f1b2a;border:1px solid #2b4058;color:#fff;border-radius:6px;padding:4px 6px;text-align:right}.stat{font-size:22px;font-weight:700;margin:4px 0}#pfsum{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}</style>');
+document.head.insertAdjacentHTML('beforeend','<style>.pf{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}.pf label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:#c3cde0}.pf input,.pf select{background:#0c1118;border:1px solid #2b394b;color:#fff;border-radius:6px;padding:6px 8px;color-scheme:dark;cursor:text}.pf input[type=url]{min-width:min(420px,70vw)}.pf button:disabled{opacity:.5}.cellin{width:72px;background:#0c1118;border:1px solid #2b394b;color:#fff;border-radius:6px;padding:4px 6px;text-align:right}.stat{font-size:22px;font-weight:700;margin:4px 0}#pfsum{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}</style>');
 
-// ---------- Portfolio performance (tab 5) ----------
+// ---------- Portfolio performance (tab 4) ----------
 const PP={tf:'YTD',mode:'actual',heat:'chg',cmp:store.get('pfcmp')||['VOO']};
 const PTF=[['AH','After hours'],['1D','Daily'],['1W','Weekly'],['YTD','YTD'],['1Y','1 Year'],['5Y','5 Years'],['10Y','10 Years']];
-const HEAT=[['chg','Daily',.03],['ahchg','After hours',.02],['perf_w','1 week',.06],['perf_ytd','YTD',.25],['perf_y','1 year',.35],['gain','Since bought',.35]];
+const HEAT=[['chg','Daily'],['ahchg','After hours'],['perf_w','1 week'],['perf_ytd','YTD'],['perf_y','1 year'],['gain','Since bought']];
 const dsym=t=>{const s=String(t).toUpperCase().replace(/^[A-Z]+:/,'');return STK.by.has(s)?s:s.replace('.','-')};
 const day10=t=>t.slice(0,10);
 // the "previous close" point of the Daily graph belongs to the day before, so today's trades fall after it
@@ -293,9 +293,9 @@ function summary(){
     +box('Daily change',usd(dPrev?dNow-dPrev:null),dPrev?pct(dNow/dPrev-1):'',dPrev?dNow-dPrev:null);
 }
 function heatmap(){
-  const el=$id('pfheat'),h=holdings(),tot=h.reduce((a,x)=>a+(x.value||0),cashNow()),[key,,max]=HEAT.find(x=>x[0]===PP.heat);
+  const el=$id('pfheat'),h=holdings(),tot=h.reduce((a,x)=>a+(x.value||0),cashNow()),[key]=HEAT.find(x=>x[0]===PP.heat);
   el.innerHTML=h.length?[...h].sort((a,b)=>(b.value||0)-(a.value||0)).map(x=>{const r=STK?.by.get(dsym(x.t)),v=key==='gain'?(x.pl==null?null:x.pl/x.cost):key==='chg'?daily(x):r?.[key]??null;
-    return`<button class="tile" data-go="${r?esc(r.s):''}" style="background:${color(v,max)}"><b>${esc(x.t)}</b><span class="p">${pct(v)}</span><small>${key==='ahchg'&&r?.ah!=null?'After hours '+usd(r.ah):usd(x.value)}</small><small>${x.value!=null&&tot?(x.value/tot*100).toFixed(1)+'% of portfolio':''}</small></button>`}).join(''):'<p class="mut">No holdings yet.</p>';
+    return`<button class="tile ${cls(v)}" data-go="${r?esc(r.s):''}"><b>${esc(x.t)}</b><span class="p">${pct(v)}</span><small>${key==='ahchg'&&r?.ah!=null?'After hours '+usd(r.ah):usd(x.value)}</small><small>${x.value!=null&&tot?(x.value/tot*100).toFixed(1)+'% of portfolio':''}</small></button>`}).join(''):'<p class="mut">No holdings yet.</p>';
   // dollar effect of the after-hours moves across the holdings
   let move=0,base=0,day='';
   h.forEach(x=>{const r=STK?.by.get(dsym(x.t));if(r?.ah!=null&&r.price){move+=x.sh*(r.ah-r.price);base+=x.sh*r.price;if(r.date>day)day=r.date}});
@@ -342,13 +342,13 @@ async function chart(){
   const W=Math.max(320,el.clientWidth-26),H=400,L=58,R=14,T=10,B=28;
   const X=i=>L+(W-L-R)*i/n,Y=y=>T+(H-T-B)*(hi-y)/(hi-lo);
   const r=(hi-lo)/5,mg=10**Math.floor(Math.log10(r)),step=[1,2,5,10].map(x=>x*mg).find(x=>x>=r);
-  let g='';for(let y=Math.ceil(lo/step)*step;y<=hi;y+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(y)}" y2="${Y(y)}" stroke="${Math.abs(y)<1e-9?'#5b7088':'#22344a'}"/><text x="${L-6}" y="${Y(y)+4}" text-anchor="end">${(y*100).toFixed(step<.01?1:0)}%</text>`;
+  let g='';for(let y=Math.ceil(lo/step)*step;y<=hi;y+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(y)}" y2="${Y(y)}" stroke="${Math.abs(y)<1e-9?'#4a5a70':'#222d3b'}"/><text x="${L-6}" y="${Y(y)+4}" text-anchor="end">${(y*100).toFixed(step<.01?1:0)}%</text>`;
   const lab=t=>tf==='AH'?(/(12|15):59$/.test(t)?'close':t.slice(11)):tf==='1D'?(t.endsWith('00:00')?'prev':t.endsWith('23:59')?'close':t.slice(11)):tf==='5Y'||tf==='10Y'?t.slice(0,7):t.slice(5,10);
   for(let k=0,N=W<600?3:6;k<N;k++){const i=Math.round(n*k/(N-1));g+=`<text x="${X(i)}" y="${H-8}" text-anchor="${k===0?'start':k===N-1?'end':'middle'}">${lab(T2[i])}</text>`}
   g+=lines.map(l=>`<polyline fill="none" stroke="${l.c}" stroke-width="${l.w}" points="${l.v.map((v,i)=>v==null?null:X(i).toFixed(1)+','+Y(v).toFixed(1)).filter(Boolean).join(' ')}"/>`).join('');
   const first=trades.map(t=>t.d).sort()[0],period=tf==='YTD'?'year-to-date':PTF.find(x=>x[0]===tf)[1].toLowerCase().replace(/s$/,'');
   const short=mode==='actual'&&has&&!['AH','1D','1W'].includes(tf)&&from>0;
-  el.innerHTML=`<svg width="${W}" height="${H}">${g}<line id="pfcross" y1="${T}" y2="${H-B}" stroke="#8fa3b8" visibility="hidden"/></svg>
+  el.innerHTML=`<svg width="${W}" height="${H}">${g}<line id="pfcross" y1="${T}" y2="${H-B}" stroke="#93a1b3" visibility="hidden"/></svg>
   <div class="legend">${lines.map(l=>`<span><i style="border-color:${l.c}"></i>${esc(l.name)} <b class="${cls(l.v.at(-1))}">${pct(l.v.at(-1))}</b></span>`).join('')}</div>
   ${short?`<p class="mut">Your first purchase was ${esc(first)}, so every line starts there, not at the start of the ${period} period.</p>`:''}
   ${mode==='whatif'?'<p class="mut"><b>What-if view:</b> it assumes you held today\'s shares for the whole period. It is not what you actually earned. Younger stocks join when their price history starts.</p>':''}

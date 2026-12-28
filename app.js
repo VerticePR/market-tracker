@@ -66,20 +66,16 @@ function picker(){
   <div class="row" style="margin-top:8px"><button class="chip" data-pick="all">Select all</button><button class="chip" data-pick="none">Clear</button>${quick.map(q=>`<button class="chip" data-pick="${q}">${q==='Market'?'Market ETFs':'Vanguard sectors + S&amp;P 500'}</button>`).join('')}</div>
   ${CFG[tab].map(g=>`<h2>${esc(g.group)}</h2><div class="picks">${g.items.map(i=>`<label><input type="checkbox" value="${i.s}" ${st.sel.includes(i.s)?'checked':''}> ${i.s.replace('^','')} · ${esc(i.n)}</label>`).join('')}</div>`).join('')}</details>`;
 }
-function color(v,max){ // red/green deepening with size of move
-  if(v==null)return'#2a3a4d';const k=Math.min(Math.abs(v)/max,1),a=[42,58,77],b=v>=-.00005?[22,135,74]:[180,30,47];
-  return`rgb(${a.map((x,i)=>Math.round(x+(b[i]-x)*(.25+.75*k)))})`;
-}
 async function heat(){
-  const st=state(),tf=st.tf,max={'After hours':.02,'1D':.02,'1W':.04,'1M':.08,'YTD':.2,'1Y':.3,'5Y':1,'10Y':2.5,'All':5}[tf];
+  const st=state(),tf=st.tf;
   const vals={},young={};
   if(tf==='1D')items().forEach(i=>vals[i.s]=Q[i.s]?.chg);
   else if(tf==='After hours')items().forEach(i=>{const q=Q[i.s];vals[i.s]=q?.post?q.post/q.price-1:null});
   else await Promise.all(items().map(async i=>{const p=slice(await hist(i.s),tf);young[i.s]=p.short;vals[i.s]=p.length>1?p[p.length-1][1]/p[0][1]-1:null}));
   const v=document.getElementById('view');if(!v||state().tf!==tf||state().view!=='heat')return;
-  v.innerHTML=CFG[tab].map(g=>`<h2>${esc(g.group)}</h2><div class="grid">${g.items.map(i=>`<button class="tile" data-open="${i.s}" style="background:${color(vals[i.s],max)}"><b>${i.s.replace('^','')}</b><small>${esc(i.n)}</small><span class="p">${pct(vals[i.s])}${young[i.s]?'*':''}</span><small>${tf==='After hours'&&Q[i.s]?.post?'$'+comma(Q[i.s].post):price(i.s)}</small></button>`).join('')}</div>`).join('')
+  v.innerHTML=CFG[tab].map(g=>`<h2>${esc(g.group)}</h2><div class="grid">${g.items.map(i=>`<button class="tile ${cls(vals[i.s])}" data-open="${i.s}"><b>${i.s.replace('^','')}</b><small>${esc(i.n)}</small><span class="p">${pct(vals[i.s])}${young[i.s]?'*':''}</span><small>${tf==='After hours'&&Q[i.s]?.post?'$'+comma(Q[i.s].post):price(i.s)}</small></button>`).join('')}</div>`).join('')
   +(tf==='After hours'?'<p class="mut">Change from the regular-session close. A dash means no after-hours price at the last update.</p>':'')
-  +'<p class="mut">Green = up, red = down; deeper color = bigger move. Click a tile to graph it. * = fund is younger than the period, shown since it started.</p>';
+  +'<p class="mut">Green = up, red = down, gray = no data. Click a tile to graph it. * = fund is younger than the period, shown since it started.</p>';
 }
 function price(s){const q=Q[s];if(!q)return'no data';return(s[0]==='^'?'':'$')+comma(q.price)+(s==='^TNX'?'%':'')}
 
@@ -96,13 +92,13 @@ async function graph(){
   const W=Math.max(320,v.clientWidth-26),H=420,L=62,R=56,T=10,B=28,n=times.length-1||1;
   const X=i=>L+(W-L-R)*i/n,Y=y=>T+(H-T-B)*(hi-y)/(hi-lo);
   const step=(()=>{const r=(hi-lo)/5,m=10**Math.floor(Math.log10(r));return[1,2,5,10].map(x=>x*m).find(x=>x>=r)})();
-  let g='';for(let y=Math.ceil(lo/step)*step;y<=hi+1e-9;y+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(y)}" y2="${Y(y)}" stroke="${Math.abs(y)<1e-9?'#5b7088':'#22344a'}"/><text x="${L-6}" y="${Y(y)+4}" text-anchor="end">${(y*100).toFixed(step<.01?1:0)}%</text>`;
+  let g='';for(let y=Math.ceil(lo/step)*step;y<=hi+1e-9;y+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${Y(y)}" y2="${Y(y)}" stroke="${Math.abs(y)<1e-9?'#4a5a70':'#222d3b'}"/><text x="${L-6}" y="${Y(y)+4}" text-anchor="end">${(y*100).toFixed(step<.01?1:0)}%</text>`;
   const lab=t=>tf==='1D'?(t.includes('prev')?'prev':t.endsWith('23:59')?'latest':t.slice(11)):tf==='1W'?t.slice(5,10):tf==='5Y'||tf==='10Y'||tf==='All'?t.slice(0,7):t.slice(5,10);
   const ticks=W<600?3:6;for(let k=0;k<ticks;k++){const i=Math.round(n*k/(ticks-1));g+=`<text x="${X(i)}" y="${H-8}" text-anchor="middle">${lab(times[i])}</text>`}
   g+=lines.map(l=>`<polyline fill="none" stroke="${l.c}" stroke-width="2" stroke-dasharray="${l.dash}" points="${l.v.map(([i,y])=>X(i).toFixed(1)+','+Y(y).toFixed(1)).join(' ')}"/>`).join('');
   if(lines.length<=8){let prevY=-99;[...lines].map(l=>({l,y:Y(l.v[l.v.length-1][1])})).sort((a,b)=>a.y-b.y).forEach(o=>{const y=Math.max(o.y+4,prevY+13);prevY=y;g+=`<text x="${W-R+6}" y="${y}">${o.l.s.replace('^','')}</text>`})}
   const final=l=>l.v[l.v.length-1][1];
-  v.innerHTML=`<div class="panel"><svg id="chart" width="${W}" height="${H}">${g}<line id="cross" y1="${T}" y2="${H-B}" stroke="#8fa3b8" visibility="hidden"/></svg>
+  v.innerHTML=`<div class="panel"><svg id="chart" width="${W}" height="${H}">${g}<line id="cross" y1="${T}" y2="${H-B}" stroke="#93a1b3" visibility="hidden"/></svg>
   <div class="legend">${[...lines].sort((a,b)=>final(b)-final(a)).map(l=>`<span><i style="border-color:${l.c};border-top-style:${l.dash?'dashed':'solid'}"></i>${l.s.replace('^','')} ${esc(nameOf(l.s))} <b class="${cls(final(l))}">${pct(final(l))}</b>${l.p.short?' *':''}</span>`).join('')}</div>
   <p class="mut">Percent change from the start of the period. Periods of 1 month and longer include reinvested dividends.${lines.some(l=>l.p.short)?' * = fund is younger than the period; its line starts later or at its first price.':''}${data.length>lines.length?' No history for: '+data.filter(d=>d.p.length<2).map(d=>d.s).join(', ')+'.':''}</p></div>`;
   const svg=document.getElementById('chart'),cross=document.getElementById('cross');
