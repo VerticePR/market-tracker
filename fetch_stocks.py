@@ -80,6 +80,11 @@ def universe():
     json.dump(uni, open(OUT + '/universe.json', 'w'))
     return uni
 
+def early_close(d):
+    """NYSE shuts at 1 pm: July 3, December 24 and the Friday after Thanksgiving."""
+    return d.weekday() < 5 and ((d.month, d.day) in ((7, 3), (12, 24))
+                               or (d.month == 11 and d.weekday() == 4 and 23 <= d.day <= 29))
+
 def fname(s): return s.replace('^', '_')
 
 def technicals(sym, df, intra):
@@ -131,9 +136,13 @@ def technicals(sym, df, intra):
         x = intra.dropna(subset=['Close'])
         if not x.empty:
             x.index = x.index.tz_convert(NY)
-            reg = x.between_time('09:30', '15:59')
+            hm = np.array(x.index.strftime('%H:%M'))
+            early = np.array([early_close(t) for t in x.index])
+            shut = np.where(early, '13:00', '16:00')
+            reg = x[(hm >= '09:30') & (hm < shut)]
             h['i'] = [[t.strftime('%Y-%m-%d %H:%M'), num(v, 2)] for t, v in reg['Close'].items()]
-            after = x[(x.index.strftime('%Y-%m-%d') == r['date'])].between_time('16:00', '20:00')
+            late = (hm >= shut) & (hm <= np.where(early, '16:59', '20:00'))
+            after = x[late & (x.index.strftime('%Y-%m-%d') == r['date'])]
             h['a'] = [[t.strftime('%Y-%m-%d %H:%M'), num(v, 2)] for t, v in after['Close'].items()]
             if not after.empty:
                 r['ah'] = num(after['Close'].iloc[-1], 2)

@@ -127,7 +127,7 @@ function detail(){
   let rows=[...st.sel],body;
   if(st.metric==='all'){
     if(st.sort){const[k,d]=st.sort;rows.sort((a,b)=>((val(a,k).v??-1e18)-(val(b,k).v??-1e18))*d)}
-    body=`<table><tr><th>ETF</th>${cols.map(([k,n])=>`<th data-sort="${k}">${n}</th>`).join('')}</tr>${rows.map(s=>`<tr><td><b>${s.replace('^','')}</b> <span class="mut">${esc(nameOf(s))}</span></td>${cols.map(([k])=>`<td>${fmt(s,k)}</td>`).join('')}</tr>`).join('')}</table>`;
+    body=`<table class="stick"><tr><th>ETF</th>${cols.map(([k,n])=>`<th data-sort="${k}">${n}</th>`).join('')}</tr>${rows.map(s=>`<tr><td><b>${s.replace('^','')}</b> <span class="mut">${esc(nameOf(s))}</span></td>${cols.map(([k])=>`<td>${fmt(s,k)}</td>`).join('')}</tr>`).join('')}</table>`;
   }else{
     const k=st.metric,have=rows.filter(s=>val(s,k).v!=null).sort((a,b)=>val(b,k).v-val(a,k).v);
     const vs=have.map(s=>val(s,k).v),lo=Math.min(0,...vs),hi=Math.max(0,...vs),span=hi-lo||1,signed=k==='chg'||k==='r5';
