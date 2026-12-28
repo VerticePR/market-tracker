@@ -22,7 +22,7 @@ const sv=(r,k)=>k==='upside'?(r.target&&r.price?r.target/r.price-1:null):r[k]??n
 function sf(r,k){const v=sv(r,k),t=FT.get(k)?.[2];if(v==null)return'—';
   if(t==='p'){const signed=/^(perf|sma|wma|hi|lo|at|chg|ahchg|upside|eps|sales|divgr|dil|instrans)/.test(k);return signed?`<span class="${cls(v)}">${pct(v,1)}</span>`:(v*100).toFixed(1)+'%'}
   if(t==='m')return'$'+comma(v);if(t==='b')return v>=1e12?'$'+(v/1e12).toFixed(2)+'T':'$'+(v/1e9).toFixed(2)+'B';
-  if(t==='v')return(v/1e6).toFixed(2)+'M';if(t==='n')return v.toFixed(2);return esc(String(v).replace(/_/g,' '))}
+  if(t==='v')return v>=1e6?(v/1e6).toFixed(2)+'M':v>=1e3?(v/1e3).toFixed(1)+'K':String(Math.round(v));if(t==='n')return v.toFixed(2);return esc(String(v).replace(/_/g,' '))}
 const unit={p:.01,b:1e9,v:1e6};
 
 const SC=store.get('screen')||{f:{},grp:'Descriptive',sort:['mcap',-1]};SC.page=0;
