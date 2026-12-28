@@ -66,7 +66,7 @@ function picker(){
   ${CFG[tab].map(g=>`<h2>${esc(g.group)}</h2><div class="picks">${g.items.map(i=>`<label><input type="checkbox" value="${i.s}" ${st.sel.includes(i.s)?'checked':''}> ${i.s.replace('^','')} · ${esc(i.n)}</label>`).join('')}</div>`).join('')}</details>`;
 }
 function color(v,max){ // red/green deepening with size of move
-  if(v==null)return'#2a3a4d';const k=Math.min(Math.abs(v)/max,1),a=[42,58,77],b=v>=0?[22,135,74]:[180,30,47];
+  if(v==null)return'#2a3a4d';const k=Math.min(Math.abs(v)/max,1),a=[42,58,77],b=v>=-.00005?[22,135,74]:[180,30,47];
   return`rgb(${a.map((x,i)=>Math.round(x+(b[i]-x)*(.25+.75*k)))})`;
 }
 async function heat(){
