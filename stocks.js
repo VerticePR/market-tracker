@@ -37,13 +37,23 @@ async function screener(){
   <div class="panel filters">${FIELDS[SC.grp].map(([k,n,t])=>{const f=SC.f[k]||{};
     if(t==='t'){const opts=[...new Set(STK.rows.map(r=>r[k]).filter(Boolean))].sort();return`<label>${n}<select data-f="${k}"><option value="">Any</option>${opts.map(o=>`<option value="${esc(o)}" ${f.eq===o?'selected':''}>${esc(o.replace(/_/g,' '))}</option>`).join('')}</select></label>`}
     return`<label><div>${n}${ast(k)}</div><span><input type="number" step="any" data-f="${k}" data-b="min" placeholder="min" value="${f.min??''}"><input type="number" step="any" data-f="${k}" data-b="max" placeholder="max" value="${f.max??''}"></span></label>`}).join('')}</div>
+  <p class="mut">Fill both boxes for a range (either order). Min alone means that number or higher; max alone, that number or lower. For "below" an average or a high, use negative numbers.</p>
+  <p id="active"></p>
   <p class="mut">${NA}</p><div class="panel" id="res"></div>
   <p class="mut">Prices as of the last evening run (${new Date(STK.updated).toLocaleString()}). Fundamentals loaded for ${STK.fundamentals} of ${STK.count}. S&amp;P 1500, US-listed companies worth $2 billion or more, smaller ones that trade heavily (foreign ones included), tracker ETFs and your extra tickers.</p>`;
   results();
 }
+// Two numbers mean "between", typed in either order. One number means "or higher" (min) or "or lower" (max).
+const bounds=f=>f.min!=null&&f.max!=null&&f.min>f.max?{min:f.max,max:f.min}:f;
+function describe(k,f){
+  const[,n,t]=FT.get(k),name=n.replace(/ (%|\$)(?=$| )/,'').replace(/ \((M|M shares|\$B)\)/,'');
+  if(f.eq)return`${name}: ${f.eq.replace(/_/g,' ')}`;
+  const{min,max}=bounds(f),u=v=>t==='p'?v+'%':t==='b'?'$'+v+'B':t==='v'?v+'M':t==='m'?(v<0?'-$':'$')+Math.abs(v):String(v);
+  return`${name}: ${min!=null&&max!=null?`from ${u(min)} to ${u(max)}`:min!=null?`${u(min)} or higher`:`${u(max)} or lower`}`;
+}
 function results(){
   const act=Object.entries(SC.f);
-  const rows=STK.rows.filter(r=>act.every(([k,f])=>{const v=sv(r,k);if(f.eq)return v===f.eq;if(v==null)return false;const u=unit[FT.get(k)[2]]||1;
+  const rows=STK.rows.filter(r=>act.every(([k,raw])=>{const f=bounds(raw),v=sv(r,k);if(f.eq)return v===f.eq;if(v==null)return false;const u=unit[FT.get(k)[2]]||1;
     if(v<0&&['pe','fpe','evebitda'].includes(k)&&f.max>0&&!(f.min<0))return false;
     return(f.min==null||v>=f.min*u-1e-12)&&(f.max==null||v<=f.max*u+1e-12)}));
   const[k,d]=SC.sort;
@@ -51,6 +61,7 @@ function results(){
   const cols=[...new Set([...COLS,...act.map(a=>a[0]).filter(x=>FT.get(x)[2]!=='t')])];
   const pages=Math.max(1,Math.ceil(rows.length/100));SC.page=Math.min(SC.page,pages-1);
   $id('count').textContent=`${rows.length} matches · ${act.length} filter(s)`;
+  $id('active').textContent=act.length?'Showing stocks with '+act.map(([k,f])=>describe(k,f)).join('; ')+'.':'';
   $id('res').innerHTML=rows.length?`<table class="stick"><tr><th data-ssort="s">Stock</th>${cols.map(c=>`<th data-ssort="${c}">${FT.get(c)[1].replace(' %','').replace(' $','').replace(/ \((M|M shares|\$B)\)/,'')}${ast(c)}</th>`).join('')}</tr>${rows.slice(SC.page*100,SC.page*100+100).map(r=>`<tr class="go" data-go="${r.s}"><td><b>${r.s}</b> <span class="mut">${esc((r.n||'').slice(0,28))}</span></td>${cols.map(c=>`<td>${sf(r,c)}</td>`).join('')}</tr>`).join('')}</table>
     <div class="row" style="margin-top:10px"><button class="chip" data-page="-1">‹ Previous</button><span class="mut">Page ${SC.page+1} of ${pages}</span><button class="chip" data-page="1">Next ›</button></div>`:'No stocks match these filters.';
 }
